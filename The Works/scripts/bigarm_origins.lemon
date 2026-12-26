@@ -260,7 +260,7 @@ function void fn072d92()
 //# address-hook(0x072b46) end(0x072b94)
 function void fn072b46()
 {
-	if (TW_BIGARMS_DEFEAT != 3)
+	if (TW_BIGARMS_DEFEAT != 3 || (!Game.getSetting(SETTING_LBZ_BIGARMS) && camera.position.y.u16 >= 0x0500))
 	{
 		base.fn072b46()
 		return
@@ -323,14 +323,14 @@ function void TW.LBZ2ControlHandler()
 //# address-hook(0x072e30)
 function void fn072e30()
 {
-	if (TW_BIGARMS_DEFEAT == 3 && u16[A0 + 0x48] == 0 && Mods.isModActive("alt-lbz2-cutscene"))
+	if (TW_BIGARMS_DEFEAT == 3 && u16[A0 + 0x48] == 0 && Mods.isModActive("alt-lbz2-cutscene") && Game.getSetting(SETTING_LBZ_BIGARMS))
 	{
 		System.setGlobalVariableValueByName("altlbz2cs.fadeadjust", 0)
 		u8[0xfffffa88] |= 0x01
 		fn072e2e()
 	}
 	base.fn072e30()
-	if (TW_BIGARMS_DEFEAT == 3 && u16[A0 + 0x48] == 0x68) // unload it in case it tries to do something funny (mainly for Alt LBZ2 Cutscene)
+	if (TW_BIGARMS_DEFEAT == 3 && u16[A0 + 0x48] == 0x68 && Game.getSetting(SETTING_LBZ_BIGARMS)) // unload it in case it tries to do something funny (mainly for Alt LBZ2 Cutscene)
 		UnloadObject()
 }
 
@@ -338,7 +338,7 @@ function void fn072e30()
 function void fn072e2e()
 {
 	base.fn072e2e()
-	if ((u8[0xfffffa88] & 0x01) && TW_BIGARMS_DEFEAT == 3)
+	if ((u8[0xfffffa88] & 0x01) && TW_BIGARMS_DEFEAT == 3 && Game.getSetting(SETTING_LBZ_BIGARMS))
 	{
 		if (allocDynamicObjectStd())
 		{
@@ -352,6 +352,8 @@ function void fn072e2e()
 function void fn072dea()
 {
 	base.fn072dea()
+	if (!Game.getSetting(SETTING_LBZ_BIGARMS))
+		return
 	if ((objA0.value39 == 0x17 && objA0.countdown_value == objA0.value3a) && TW_BIGARMS_DEFEAT == 3)
 	{
 		objA0.position.y.u16 -= 0x18
@@ -371,7 +373,7 @@ function void fn072dea()
 
 function bool spawnChildObject(u32 updateAddress, u8 subtype, s8 offset_x, s8 offset_y)
 {
-	if ((updateAddress == 0x072e9e && objA0.update_address == 0x072e2e) && TW_BIGARMS_DEFEAT == 3)
+	if ((updateAddress == 0x072e9e && objA0.update_address == 0x072e2e) && TW_BIGARMS_DEFEAT == 3 && Game.getSetting(SETTING_LBZ_BIGARMS))
 		return false
 	return base.spawnChildObject(updateAddress, subtype, offset_x, offset_y)
 }
@@ -380,7 +382,7 @@ function bool spawnChildObject(u32 updateAddress, u8 subtype, s8 offset_x, s8 of
 function void fn072e9e()
 {
 	base.fn072e9e()
-	if (TW_BIGARMS_DEFEAT == 3)
+	if (TW_BIGARMS_DEFEAT == 3 && Game.getSetting(SETTING_LBZ_BIGARMS))
 		objA0.velocity.y = (objA0.velocity.y >> 2) + 0x0c
 }
 
@@ -470,7 +472,7 @@ function void TW.LBZ2Outro_3()
 
 function void playMusic(u8 soundId)
 {
-	if (((soundId == MUSIC_CTRL_FADEOUT || soundId == MUSIC_LEVELCLEAR) && (u8[0xfffffa88] & 0x01) && TW_BIGARMS_DEFEAT == 3) && global.zone_act == 0x0601)
+	if (((soundId == MUSIC_CTRL_FADEOUT || soundId == MUSIC_LEVELCLEAR) && (u8[0xfffffa88] & 0x01) && TW_BIGARMS_DEFEAT == 3 && Game.getSetting(SETTING_LBZ_BIGARMS)) && global.zone_act == 0x0601)
 		return
 	base.playMusic(soundId)
 }
@@ -479,7 +481,7 @@ function void playMusic(u8 soundId)
 function void fn02dae6()
 {
 	base.fn02dae6()
-	if ((u8[0xfffffa88] & 0x01) && TW_BIGARMS_DEFEAT == 3 && global.zone_act == 0x0601)
+	if ((u8[0xfffffa88] & 0x01) && TW_BIGARMS_DEFEAT == 3 && Game.getSetting(SETTING_LBZ_BIGARMS) && global.zone_act == 0x0601)
 		objA0.countdown_value += 60
 }
 
@@ -488,7 +490,7 @@ function void fn02dae6()
 function void fn072ef8()
 {
 	base.fn072ef8()
-	if (u8[0xfffffa88] & 0x04)
+	if (u8[0xfffffa88] & 0x04 && Game.getSetting(SETTING_LBZ_BIGARMS))
 	{
 		u8[0xfffffa88] &= ~0x04
 		if (allocDynamicObjectStd())
