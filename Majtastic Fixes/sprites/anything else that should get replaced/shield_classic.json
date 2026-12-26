@@ -1,0 +1,11 @@
+{
+	"mf_shield_classic_00":  { "File": "shield_classic.bmp", "Rect": "0,0,48,48", "Center": "24,24" },
+	"mf_shield_classic_01":  { "File": "shield_classic.bmp", "Rect": "48,0,48,48", "Center": "24,24" },
+	"mf_shield_classic_02":  { "File": "shield_classic.bmp", "Rect": "96,0,48,48", "Center": "24,24" },
+	"mf_shield_classic_03":  { "File": "shield_classic.bmp", "Rect": "144,0,48,48", "Center": "24,24" },
+	"mf_modern_shield_classic_00":  { "File": "shield_classic.bmp", "Rect": "0,48,48,48", "Center": "24,24" },
+	"mf_modern_shield_classic_01":  { "File": "shield_classic.bmp", "Rect": "48,48,48,48", "Center": "24,24" },
+	"mf_modern_shield_classic_02":  { "File": "shield_classic.bmp", "Rect": "96,48,48,48", "Center": "24,24" },
+	"mf_modern_shield_classic_03":  { "File": "shield_classic.bmp", "Rect": "144,48,48,48", "Center": "24,24" },
+	"mf_shield_classic_overlay":  { "File": "shield_classic.bmp", "Rect": "192,0,16,8", "Center": "8,22" },
+}

@@ -1,0 +1,21 @@
+{
+	"comp_character_tails_tails_0x01": { "File": "comp_character_tails_tails.bmp", "Rect": "8,16,16,16", "Center": "16,4" },
+	"comp_character_tails_tails_0x02": { "File": "comp_character_tails_tails.bmp", "Rect": "25,16,16,16", "Center": "16,4" },
+	"comp_character_tails_tails_0x03": { "File": "comp_character_tails_tails.bmp", "Rect": "42,16,16,16", "Center": "16,4" },
+	
+	"comp_character_tails_tails_0x04": { "File": "comp_character_tails_tails.bmp", "Rect": "60,16,16,16", "Center": "20,8" },
+	"comp_character_tails_tails_0x05": { "File": "comp_character_tails_tails.bmp", "Rect": "77,16,16,16", "Center": "20,8" },
+	"comp_character_tails_tails_0x06": { "File": "comp_character_tails_tails.bmp", "Rect": "94,16,16,16", "Center": "20,8" },
+	
+	"comp_character_tails_tails_0x07": { "File": "comp_character_tails_tails.bmp", "Rect": "112,16,16,16", "Center": "19,-3" },
+	"comp_character_tails_tails_0x08": { "File": "comp_character_tails_tails.bmp", "Rect": "129,16,16,16", "Center": "19,-3" },
+	"comp_character_tails_tails_0x09": { "File": "comp_character_tails_tails.bmp", "Rect": "146,16,16,16", "Center": "19,-7" },
+	
+	"comp_character_tails_tails_0x0a": { "File": "comp_character_tails_tails.bmp", "Rect": "164,16,16,16", "Center": "8,-2" },
+	"comp_character_tails_tails_0x0b": { "File": "comp_character_tails_tails.bmp", "Rect": "181,16,16,16", "Center": "8,-2" },
+	"comp_character_tails_tails_0x0c": { "File": "comp_character_tails_tails.bmp", "Rect": "198,16,16,16", "Center": "8,-2" },
+	
+	"comp_character_tails_tails_0x0d": { "File": "comp_character_tails_tails.bmp", "Rect": "216,16,16,16", "Center": "-5,-3" },
+	"comp_character_tails_tails_0x0e": { "File": "comp_character_tails_tails.bmp", "Rect": "233,16,16,16", "Center": "-3,-3" },
+	"comp_character_tails_tails_0x0f": { "File": "comp_character_tails_tails.bmp", "Rect": "250,16,16,16", "Center": "-7,-3" }
+}

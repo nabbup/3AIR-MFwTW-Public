@@ -1,0 +1,64 @@
+global u8 TW_SLOTMACHINE_HUD
+//# address-hook(0x00db44) end(0x00dbb2)
+function void RenderHUD()
+{
+	base.RenderHUD()
+	if (DEBUG_DISABLE_HUD || global.zone != 0x15 || !TW_SLOTMACHINE_HUD)
+		return
+	TW.SlotMachineHUD()
+}
+
+function void TW.SlotMachineHUD()
+{
+	s16 px = getScreenWidth()-0x70
+	s16 py = 0x08
+	if (HUD.useMobileLivesDisplay() && !Game.getSetting(SETTING_INFINITE_LIVES))
+	{
+		px = 0x10
+		py = 0x18
+	}
+	HUD.drawSprite("tw_hud_continue", px, py, 0xe010)
+	px += 0x58
+	if (slotmachine.rings_collected < 50)
+	{
+		if (TW.continueSpriteTimer)
+			TW.continueSpriteTimer = 0
+		for (u8 value = 50-slotmachine.rings_collected;;)
+		{
+			HUD.drawDigit(value % 10, px, py, 0xe011)
+			px -= 8
+			value /= 10
+			if (value == 0)
+				break
+		}
+	}
+	else
+	{
+		if (TW.continueSpriteTimer < 0x100)
+			TW.continueSpriteTimer = min(TW.continueSpriteTimer+1, 0x100)
+		if ((TW.continueSpriteTimer/8) & 0x01) == 0
+		{
+			u8 char = getMainCharacter()
+			if (global.characters > CHARS_KNUCKLES_ALONE) // MISC
+				char = global.characters
+			string key = getCharacterContinueIcon(char)
+			#if EXTRA_CHARACTER_FRAMEWORK_ACTIVE
+				if (getECFCharBufferName(0xffffb000))
+					key = getECFCharacterContinueIcon(getECFCharBufferName(0xffffb000))
+			#endif
+			SpriteHandle cunt = Renderer.addSpriteHandle(key, px, py+0x11, 0xe011)
+			cunt.setFlags(SPRITE_FLAG_PRIO)
+			cunt.setPalette(getCharacterPaletteKey(char), 0)
+		}
+	}
+}
+
+//# address-hook(0x04b9ce) end(0x04ba48)
+function void fn04b9ce()
+{
+	base.fn04b9ce()
+	if (global.stage_type == 0)
+		extra_lives_granted = 0 // just cuz
+}
+
+global u16 TW.continueSpriteTimer

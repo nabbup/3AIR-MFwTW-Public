@@ -1,0 +1,303 @@
+// kind of a temporary thing because i wanna have a third mod for the sound stuff but whatever. i like me some sounds.
+global u8 TW_NEWSOUNDS
+
+//# address-hook(0x060d7e) end(0x060da6)
+function void fn060d7e() // gumball machine floor crumble
+{
+	if ((objA0.flags38 & 0x02) != 0 && TW_NEWSOUNDS)
+		playSound(0x59)
+	base.fn060d7e()
+}
+
+//# address-hook(0x061130) end(0x06114c)
+function void fn061130() // REP ball, origins style
+{
+	if (allocDynamicObjectAfterA0() && TW_NEWSOUNDS)
+	{
+		if (u8[0xffff2022])
+			playSound(0x7B)
+		else
+			playSound(0xB1)
+	}
+	base.fn061130()
+}
+
+//# address-hook(0x08a7ae) end(0x08a80a)
+function void fn08a7ae() // getting frozen
+{
+	base.fn08a7ae()
+	if (TW_NEWSOUNDS)
+		playSound(0x80)
+}
+
+//# address-hook(0x026de0) end(0x026e52)
+function void fn026de0() // LBZ teacup hits wall
+{
+	base.fn026de0()
+	if (TW_NEWSOUNDS)
+		playSound(0x5d)
+}
+
+//# address-hook(0x026c6c) end(0x026d04)
+function void fn026c6c() // LBZ teacup breaks free
+{
+	base.fn026c6c()
+	if (objA0.countdown_value == 0x1000 && D0.u8 >= 0xf0 && TW_NEWSOUNDS)
+		playSound(0x80)
+}
+
+//# address-hook(0x026d06) end(0x026d72)
+function void fn026d06() // LBZ teacup breaks free
+{
+	base.fn026d06()
+	if (objA0.countdown_value == 0x1000 && D0.u8 >= 0xf0 && TW_NEWSOUNDS)
+		playSound(0x80)
+}
+
+//# address-hook(0x08c456) end(0x08c468)
+function void fn08c456() // ribbot weights
+{
+	base.fn08c456()
+	if (TW_NEWSOUNDS && D0.u16 >= 0x0200)
+		playSound(0x96)
+}
+
+// buncha heyho shit
+//# address-hook(0x0754e0) end(0x075506)
+function void fn0754e0() // chop bottom (sonic)
+{
+	base.fn0754e0()
+	if (!_equal())
+	{
+		if (objA0.animation.frame == 0x0a && TW_NEWSOUNDS)
+			playSound(0x9e)
+	}
+}
+//# address-hook(0x075508) end(0x075530)
+function void fn075508() // freed from tree
+{
+	base.fn075508()
+	if (TW_NEWSOUNDS)
+		playSound(0x80)
+}
+//# address-hook(0x075532) end(0x075562)
+function void fn075532() // land (sonic)
+{
+	base.fn075532()
+	if (objA0.base_state == 0x18 && TW_NEWSOUNDS)
+		playSound(0x96)
+}
+//# address-hook(0x075564) end(0x07559e)
+function void fn075564() // launch up (sonic)
+{
+	if (objA0.velocity.y == 0xf0 && TW_NEWSOUNDS)
+		playSound(0xa0)
+	base.fn075564()
+}
+//# address-hook(0x0755ae) end(0x07560a)
+function void fn0755ae() // zoom off (sonic)
+{
+	base.fn0755ae()
+	if (objA0.velocity.x == 0x0400 && TW_NEWSOUNDS)
+		playSound(0xb6)
+}
+//# address-hook(0x07560c) end(0x07565a)
+function void fn07560c() // chop bottom (knuckles)
+{
+	base.fn07560c()
+	if (objA0.base_state == 0x22 && TW_NEWSOUNDS)
+		playSound(0x9e)
+}
+//# address-hook(0x07594c) end(0x075984)
+function void fn07594c() // heyho head flies back
+{
+	if (TW_NEWSOUNDS)
+		playSound(0xa0)
+	base.fn07594c()
+}
+//# address-hook(0x0759d0) end(0x0759f6)
+function void fn0759d0() // heyho head locks back in
+{
+	base.fn0759d0()
+	if (u8[A1 + 0x2a] & 0x80 && TW_NEWSOUNDS)
+		playSound(0x76)
+}
+//# address-hook(0x07571c) end(0x07579e)
+function void fn07571c() // dashing (knuckles)
+{
+	base.fn07571c()
+	D0.u16 = objA0.velocity.y - 0x48
+	if (D0.s16 >= 0x650 && TW_NEWSOUNDS)
+		playSound(0x60)
+	if (objA0.velocity.x == 0x0400 && TW_NEWSOUNDS)
+		playSound(0xb6)
+}
+//# address-hook(0x075b34) end(0x075b5e)
+function void fn075b34() // log bounce (knuckles)
+{
+	base.fn075b34()
+	if (objA0.value3a != 0 && D1.s16 < 0 && objA0.render_flags & render_flag.VISIBLE && TW_NEWSOUNDS)
+		playSound(0x5d)
+}
+
+// cnz boss stuff
+//# address-hook(0x06dbfe) end(0x06dc26)
+function void fn06dbfe()
+{
+	base.fn06dbfe()
+	if (objA0.countdown_callback == 0x06dc34 && TW_NEWSOUNDS)
+		playSound(0xa1)
+}
+//# address-hook(0x06dc28) end(0x06dc2e)
+function void fn06dc28() // start revving up
+{
+	base.fn06dc28()
+	if (objA0.countdown_value == 0x400 && TW_NEWSOUNDS)
+		playSound(0xa5)
+}
+//# address-hook(0x06dc34) end(0x06dc4e)
+function void fn06dc34() // release the kracken!
+{
+	base.fn06dc34()
+	if (TW_NEWSOUNDS)
+		playSound(0xa2)
+}
+//# address-hook(0x06df94) end(0x06dfae)
+function void fn06df94() // lightning
+{
+	base.fn06df94()
+	if (objA0.animation.timer == 0 && objA0.subtype2c != 2 && TW_NEWSOUNDS)
+		playSound(0xd6)
+}
+//# address-hook(0x06df4a) end(0x06df5c)
+function void fn06df4a() // also lightning
+{
+	base.fn06df4a()
+	if (objA0.animation.timer == 0 && objA0.subtype2c == 0 && TW_NEWSOUNDS)
+		playSound(0xd6)
+}
+//# address-hook(0x06dfb4) end(0x06dfee)
+function void fn06dfb4() // spinning top bounces off of something
+{
+	base.fn06dfb4()
+	if (TW_NEWSOUNDS)
+		playSound(0x7c)
+}
+//# address-hook(0x06f7a6) end(0x06f7be)
+function void fn06f7a6() // gapsule
+{
+	base.fn06f7a6()
+	if (TW_NEWSOUNDS)
+		playSound(0x50)
+}
+//# address-hook(0x049a0e) end(0x049a58)
+function void fn049a0e() // completed gravity chamber
+{
+	u8 backval = u8[0xfffff7c0]
+	base.fn049a0e()
+	if (backval != u8[0xfffff7c0] && u8[0xfffff7c0] == 0x3f && TW_NEWSOUNDS)
+		playSound(0xad)
+}
+
+//# address-hook(0x025d9c) end(0x025ea0)
+function void fn025d9c() // MGZ wheel
+{
+	D0.u16 = objA0.subtype2c & 0x0f
+	A3 = 0xfffff7e0 + D0.u16
+	u8 A3_prev = u8[A3]
+	base.fn025d9c()
+	if (u8[A3] != A3_prev && A3_prev == 0 && TW_NEWSOUNDS)
+		playSound(0x8E)
+}
+
+//# address-hook(0x04c576) end(0x04c5b0)
+function void fn04c576() // slot machine roulette stops rolling
+{
+	u8 offset = (u8[A4 + 0x03] + 4) % 0x0c
+	u8 prev = u8[A4 + 0x09 + offset]
+	base.fn04c576()
+	if (u8[A4 + 0x09 + offset] == 0x08 && prev != 0x08 && TW_NEWSOUNDS)
+		playSound(SFX_GRAB)
+}
+
+//# address-hook(0x049fe4) end(0x04a078)
+function void fn049fe4() // fix issue with the glowing sphere beam exit sound (no toggle)
+{
+	u16 playerpos_backup = objA1.position.y.u16
+	D0.u16 = objA1.position.y.u16 - objA0.position.y.u16 + 0x0c
+	if !(D0.u16 >= 0x18 || debug_mode.state != 0)
+		u8[A1 + 0x2e] = (control_flag.DISABLE_INTERACTION | control_flag.DISABLE_UPDATE) // doing this removes the sound it plays normally
+	base.fn049fe4()
+	if (playerpos_backup != objA0.position.y.u16 && playerpos_backup != objA1.position.y.u16)
+	{
+		playSound(0x8a)
+		if (A1 == 0xffffb000)
+			objA0.animation.timer = 60 // resetting the timer before exiting just feels better to me for some reason.
+	}
+}
+
+// throwing in the LBZ2 punch thing here cuz why not
+//# address-hook(0x08d3f2) end(0x08d40c)
+function void fn08d3f2()
+{
+	if (TW_NEWSOUNDS && System.getGlobalVariableValueByName("MFT_ExtraCutsceneSFX") == 0)
+	{
+		playSound(0x6e)
+		objA0.state = 0x20
+	}
+	base.fn08d3f2()
+}
+
+//# address-hook(0x08d40e) end(0x08d44a)
+function void fn08d40e()
+{
+	if (TW_NEWSOUNDS && System.getGlobalVariableValueByName("MFT_ExtraCutsceneSFX") == 0)
+	{
+		Boss.updateHitFlashing(3, 0x07a622, 0x07a628)
+		--objA0.state
+	}
+	base.fn08d40e()
+}
+
+function void playSound(u8 soundId)
+{
+	if (TW_NEWSOUNDS)
+	{
+		if (competition_mode.active && global.zone == 0x0f && soundId == 0x7b) // "bumper" sound from ballons and bumpers (BPZ)
+		{
+			if (objA0.update_address == 0x035db2) // it's a balloon!
+				soundId = 0x77
+			else // it's a bumper.
+				soundId = 0xaa
+		}
+		if (objA0.update_address == 0x063de0 && objA0.base_state == 0x12 && soundId == SFX_ROLL) // Knuckles Spindash (HPZ)
+			soundId = SFX_SPINDASH_CHARGE
+	}
+	base.playSound(soundId)
+}
+
+//# address-hook(0x064222) end(0x064252)
+function void fn064222() // knuckles spindash release (HPZ)
+{
+	base.fn064222()
+	if (TW_NEWSOUNDS)
+		playSound(SFX_SPINDASH_RELEASE)
+}
+
+//# address-hook(0x064164) end(0x06417e)
+function void fn064164() // knuckles glide land (HPZ)
+{
+	base.fn064164()
+	if (TW_NEWSOUNDS)
+		playSound(0x4c)
+}
+
+function u8 getSoundIdByObstacleAddress(u32 obstacleAddress)
+{
+	if (TW_NEWSOUNDS)
+	{
+		if (obstacleAddress == 0x0411d8)
+			return SFX_HITSPIKES
+	}
+	return base.getSoundIdByObstacleAddress(obstacleAddress)
+}

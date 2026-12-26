@@ -1,0 +1,4 @@
+{
+	"endpose_supersonic":  { "File": "endpose_supersonic.bmp", "Rect": "8,8,138,136", "Center": "70,68" },
+	"endpose_supersonic_nab":  { "File": "endpose_supersonic_nab.bmp", "Rect": "0,0,128,136", "Center": "64,68" },
+}

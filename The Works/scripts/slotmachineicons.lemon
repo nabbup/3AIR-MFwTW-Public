@@ -1,0 +1,134 @@
+global u8 TW_SLOTMACHINE_ICONS
+
+// BonusSM.UpdateSlotMachine is hooked into to render the icons when it's not rolling the icons
+//# address-hook(0x04c3f0) end(0x04c3f8)
+function void BonusSM.UpdateSlotMachine()
+{
+	u8 slotstatus = u8[0xffffe408]
+	base.BonusSM.UpdateSlotMachine()
+	if (slotstatus != 0x0c && slotstatus != 0x10 && TW_SLOTMACHINE_ICONS)
+		TW.slotMachineIcons(0x8000)
+}
+
+// fn04c6d6 is hooked into for the rolling icons since it keeps them synced with the vanilla sprites perfectly
+// which i believe is the last part of the slot machine's icon updating... it's a weird daisy chain of function calls and it's barely readable
+//# address-hook(0x04c6d6) end(0x04c6ec)
+function void fn04c6d6()
+{
+	base.fn04c6d6()
+	if ((u8[0xffffe408] == 0x0c || u8[0xffffe408] == 0x10) && TW_SLOTMACHINE_ICONS)
+		TW.slotMachineIcons(0x8000)
+}
+
+function void Renderer.addSpriteMask(s16 px, s16 py, s16 width, s16 height, u16 renderQueue, u8 priorityFlag)
+{
+	if (renderQueue == 0x8001 && global.zone == 0x15) // adjusting the spritemask of Lave's customizer to prevent it from doing weird graphics stuff
+		renderQueue--
+	base.Renderer.addSpriteMask(px, py, width, height, renderQueue, priorityFlag)
+}
+
+function void TW.slotMachineIcons(u16 renderQueue)
+{
+	s16 px = u16[0xffffb128 + 0x10] - 0x20
+	s16 py = u16[0xffffb128 + 0x14] - 0x30
+	
+	Renderer.setViewport(px - camera.position.x.u16 - 0x10, py - camera.position.y.u16 - 0x10, 0x60, 0x20, renderQueue)
+	renderQueue++
+	for (u8 i = 0; i < 3; i++)
+	{
+		u32 slotAddress = 0xffffe40e + (i << 2)
+		u32 sequenceTable = 0x04c8cc + (i << 3)
+		u8 slot = u8[sequenceTable + (u8[slotAddress] & 0x07)]
+		s16 offset = (u16[slotAddress] & 0xf8) >> 3
+		
+		TW.renderSMIcon(slot, px, py-offset, renderQueue)
+		if (offset)
+		{
+			slot = u8[sequenceTable + ((u8[slotAddress]+1) & 0x07)]
+			TW.renderSMIcon(slot, px, py-offset+32, renderQueue)
+		}
+		px += 0x20
+	}
+	Renderer.resetViewport(renderQueue+1)
+	// NEW CODE FOR RENDERING THE BACK OF THE MACHINE TO FIX A REALLY DUMB THING BASE GAME DOES WHEN YOU'RE EXITING THE SPECIAL STAGE OR OUT OF BOUNDS
+	Renderer.enableDefaultPlane(1, false)
+	Renderer.enableDefaultPlane(3, false)
+	px = u16[0xffffb128 + 0x10]
+	py = u16[0xffffb128 + 0x14]
+	Renderer.drawSprite("tw_slots_back", px, py, 0x10, SPRITE_FLAG_WORLDSPACE, renderQueue+2)
+	Renderer.drawSprite("tw_slots_catcher", px, py, 0x10, (SPRITE_FLAG_PRIO | SPRITE_FLAG_WORLDSPACE), 0xa000)
+}
+
+function void TW.renderSMIcon(u8 slot, s16 px, s16 py, u16 renderQueue) // please remember to use SPRITE_FLAG_PRIO and SPRITE_FLAG_WORLDSPACE as flags when rendering
+{
+	constant array<string> TW.SlotsList =
+	{
+		"jackpot", "sonic", "tails", "knuckles", "robotnik", "ring", "bar", "super"
+	}
+	string key = stringformat("tw_slots_%s", (slot == 4 && TW.newEggroboLogic() ? "eggrobo" : TW.SlotsList[slot]))
+	if (TW_SLOTMACHINE_ICONS >= 2) // handle proto/origins icons
+	{
+		if (TW_SLOTMACHINE_ICONS == 3 && Renderer.hasCustomSprite(stringformat("%s_origins", key)))
+			key = stringformat("%s_origins", key)
+		else if (Renderer.hasCustomSprite(stringformat("%s_proto", key)))
+			key = stringformat("%s_proto", key)
+	}
+	if (Renderer.hasCustomSprite(TW.customSMIcons(slot)))
+		key = TW.customSMIcons(slot)
+	if (Renderer.hasCustomSprite(key))
+		Renderer.drawSprite(key, px, py, TW.customSMAtex(slot), (SPRITE_FLAG_PRIO | SPRITE_FLAG_WORLDSPACE), renderQueue)
+}
+
+function void MetalMISC.renderSMIcon(u8 slot, s16 px, s16 py, u16 renderQueue) // please remember to use SPRITE_FLAG_PRIO and SPRITE_FLAG_WORLDSPACE as flags when rendering
+{
+	if slot == 4 && TW_SLOTMACHINE_ICONS // replace the Metal version of Eggrobo with what The Works uses
+		return
+	base.MetalMISC.renderSMIcon(slot, px, py, renderQueue)
+}
+
+function string TW.customSMIcons(u8 slot)
+{
+	if (Renderer.hasCustomSprite("rabbidsloticon") && slot == 4) // Rabbids
+	{
+		return TW_SLOTMACHINE_ICONS == 3 ? "rabbidsloticon_organparty" : TW_SLOTMACHINE_ICONS == 2 ? "rabbidsloticon_fixesandtweaks" : "rabbidsloticon"
+	}
+	if (Lemons_getSlotIcon(slot)) // ECF/Lemons' renderhook mod with the long name that rips off a good Steam game's name
+	{
+		string key = Lemons_getSlotIcon(slot)
+		if (TW_SLOTMACHINE_ICONS >= 2) // handle proto/origins icons
+		{
+			if (TW_SLOTMACHINE_ICONS == 3 && Renderer.hasCustomSprite(stringformat("%s_origins", key)))
+				return stringformat("%s_origins", key)
+			else if (Renderer.hasCustomSprite(stringformat("%s_alt", key)))
+				return stringformat("%s_alt", key)
+		}
+		return key
+	}
+	return base.TW.customSMIcons(slot)
+}
+
+function u16 TW.customSMAtex(u8 slot) // Edition's Rabbids use a different atex so i want to respect that
+{
+	if (Renderer.hasCustomSprite("rabbidsloticon"))
+		return 0x10
+	return base.TW.customSMAtex(slot)
+}
+
+function string Lemons_getSlotIcon(u8 i) // for the compiler to not throw an error!
+{
+	return base.Lemons_getSlotIcon(i)
+}
+
+function void Lemons_renderSlotIcons()
+{
+	if (TW_SLOTMACHINE_ICONS)
+		return
+	base.Lemons_renderSlotIcons()
+}
+
+function u8 Rabbids.IHaveTheSlotMachineCustomizerOn()
+{
+	if (TW_SLOTMACHINE_ICONS)
+		return 2
+	return base.Rabbids.IHaveTheSlotMachineCustomizerOn()
+}

@@ -1,0 +1,27 @@
+{
+	"character_sonic_dropdash_1":  { "File": "character_sonic_ddash.bmp", "Rect": "1,1,56,56", "Center": "28,36" },
+	"character_sonic_dropdash_2":  { "File": "character_sonic_ddash.bmp", "Rect": "58,1,56,56", "Center": "28,36" },
+	"character_sonic_dropdash_3":  { "File": "character_sonic_ddash.bmp", "Rect": "115,1,56,56", "Center": "28,36" },
+	"character_sonic_dropdash_4":  { "File": "character_sonic_ddash.bmp", "Rect": "172,1,56,56", "Center": "28,36" },
+	"character_sonic_dropdash_5":  { "File": "character_sonic_ddash.bmp", "Rect": "229,1,56,56", "Center": "28,36" },
+
+	"tw_dropdash_0x00":  { "File": "dropdash.bmp", "Rect": "0,0,32,40", "Center": "24,24" },
+	"tw_dropdash_0x01":  { "File": "dropdash.bmp", "Rect": "32,0,32,40", "Center": "24,24" },
+	"tw_dropdash_0x02":  { "File": "dropdash.bmp", "Rect": "64,0,32,40", "Center": "24,24" },
+	"tw_dropdash_0x03":  { "File": "dropdash.bmp", "Rect": "96,0,32,40", "Center": "24,24" },
+	"tw_dropdash_0x04":  { "File": "dropdash.bmp", "Rect": "128,0,32,40", "Center": "24,24" },
+	"tw_dropdash_0x05":  { "File": "dropdash.bmp", "Rect": "160,0,32,40", "Center": "24,24" },
+	"tw_dropdash_0x06":  { "File": "dropdash.bmp", "Rect": "192,0,32,40", "Center": "24,24" },
+	"tw_dropdash_0x07":  { "File": "dropdash.bmp", "Rect": "224,0,32,40", "Center": "24,24" },
+	"tw_dropdash_0x08":  { "File": "dropdash.bmp", "Rect": "256,0,32,40", "Center": "24,24" },
+	// thank you DAGE.
+	"tw_dropdash_s2dage_0x00":  { "File": "dropdash_s2dage.bmp", "Rect": "0,0,32,40", "Center": "24,24" },
+	"tw_dropdash_s2dage_0x01":  { "File": "dropdash_s2dage.bmp", "Rect": "32,0,32,40", "Center": "24,24" },
+	"tw_dropdash_s2dage_0x02":  { "File": "dropdash_s2dage.bmp", "Rect": "64,0,32,40", "Center": "24,24" },
+	"tw_dropdash_s2dage_0x03":  { "File": "dropdash_s2dage.bmp", "Rect": "96,0,32,40", "Center": "24,24" },
+	"tw_dropdash_s2dage_0x04":  { "File": "dropdash_s2dage.bmp", "Rect": "128,0,32,40", "Center": "24,24" },
+	"tw_dropdash_s2dage_0x05":  { "File": "dropdash_s2dage.bmp", "Rect": "160,0,32,40", "Center": "24,24" },
+	"tw_dropdash_s2dage_0x06":  { "File": "dropdash_s2dage.bmp", "Rect": "192,0,32,40", "Center": "24,24" },
+	"tw_dropdash_s2dage_0x07":  { "File": "dropdash_s2dage.bmp", "Rect": "224,0,32,40", "Center": "24,24" },
+	"tw_dropdash_s2dage_0x08":  { "File": "dropdash_s2dage.bmp", "Rect": "256,0,32,40", "Center": "24,24" },
+}

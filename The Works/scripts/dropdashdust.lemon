@@ -1,0 +1,156 @@
+global u8 TW_DROPDASH_DUST
+function void releaseDropDash()
+{
+	if (TW_DROPDASH_DUST)
+	{
+		u8 drown = char.drown_countdown
+		char.drown_countdown = 11
+		base.releaseDropDash()
+		char.drown_countdown = drown
+		
+		if (allocDynamicObjectStd() && (!competition_mode.active))
+		{
+			objA1.update_address = makeCallable(TW.newDropdash)
+			objA1.position.x.u16 = char.position.x.u16
+			objA1.position.y.u16 = char.position.y.u16
+			objA1.sprite_attributes = char.sprite_attributes
+			objA1.render_flags = char.render_flags
+			objA1.render_flags &= ~render_flag.FLIP_X
+			if (char.flags & char.flag.FACING_LEFT)
+				objA1.render_flags |= render_flag.FLIP_X
+			objA1.sprite_priority = char.sprite_priority - 0x80
+			objA1.box_size.x = 0x10
+			objA1.box_size.y = 0x10
+		}
+		return
+	}
+	base.releaseDropDash()
+}
+
+#if DAGE_running
+//# address-hook(0x018b40)
+function void Dust.animateDropDash() // DAGE's dust
+{
+	if (TW_DROPDASH_DUST || competition_mode.active)
+		UnloadObject()
+	base.Dust.animateDropDash()
+}
+
+// prevent TW dropdash dust from disappearing from new bonus stage looping
+function void ALZ.ManageLaps()
+{
+	if (u16[0xffffb010] > 0x0660 + 0x0600)
+	{
+		A0 = 0xffffb094
+		for (A0; A0 < 0xffffcfcb; A0 += 0x4a)
+		{
+			if (objA0.update_address == makeCallable(TW.newDropdash))
+			{
+				objA0.position.x.u16 -= 0x0600
+			}
+		}
+	}
+	// If too far left
+	else if (u16[0xffffb010] < 0x0660)
+	{
+		A0 = 0xffffb094
+		for (A0; A0 < 0xffffcfcb; A0 += 0x4a)
+		{
+			if (objA0.update_address == makeCallable(TW.newDropdash))
+			{
+				objA0.position.x.u16 += 0x0600
+			}
+		}
+	}
+	base.ALZ.ManageLaps()
+}
+function void BPZ.ManageLaps()
+{
+	if (u16[0xffffb010] > 0x0280 + 0x0600)
+	{
+		A0 = 0xffffb094
+		for (A0; A0 < 0xffffcfcb; A0 += 0x4a)
+		{
+			if (objA0.update_address == makeCallable(TW.newDropdash))
+				objA0.position.x.u16 -= 0x0600
+		}
+	}
+	// If too far left
+	else if (u16[0xffffb010] < 0x0280)
+	{
+		A0 = 0xffffb094
+		for (A0; A0 < 0xffffcfcb; A0 += 0x4a)
+		{
+			if (objA0.update_address == makeCallable(TW.newDropdash))
+				objA0.position.x.u16 += 0x0600
+		}
+	}
+	base.BPZ.ManageLaps()
+}
+function void CGZ.ManageLaps()
+{
+	// If too far right
+	if (u16[0xffffb010] > 0x0380 + 0x0600)
+	{
+		A0 = 0xffffb094
+		for (A0; A0 < 0xffffcfcb; A0 += 0x4a)
+		{
+			if (objA0.update_address == makeCallable(TW.newDropdash))
+				objA0.position.x.u16 -= 0x0600
+		}
+	}
+	// If too far left
+	else if (u16[0xffffb010] < 0x0380)
+	{
+		A0 = 0xffffb094
+		for (A0; A0 < 0xffffcfcb; A0 += 0x4a)
+		{
+			if (objA0.update_address == makeCallable(TW.newDropdash))
+				objA0.position.x.u16 += 0x0600
+		}
+	}
+	// If too high
+	else if (u16[0xffffb014] < 0x0180 && u16[0xffffb010] > 0x0480 && u16[0xffffb010] < 0x0580)
+	{
+		A0 = 0xffffb094
+		for (A0; A0 < 0xffffcfcb; A0 += 0x4a)
+		{
+			if (objA0.update_address == makeCallable(TW.newDropdash))
+				objA0.position.y.u16 += 0x0180
+		}
+	}
+	// If too low
+	else if (u16[0xffffb014] > 0x0300 && u16[0xffffb010] > 0x0480 && u16[0xffffb010] < 0x0580)
+	{
+		A0 = 0xffffb094
+		for (A0; A0 < 0xffffcfcb; A0 += 0x4a)
+		{
+			if (objA0.update_address == makeCallable(TW.newDropdash))
+				objA0.position.y.u16 -= 0x0180
+		}
+	}
+	base.CGZ.ManageLaps()
+}
+#endif
+
+function void TW.newDropdash()
+{
+	objA0.position.x.u16 -= u16[0xffffeebc] // for AIZ2 bombing section
+	objA0.animation.timer--
+	if (s8(objA0.animation.timer) < 0)
+	{
+		constant array <u8> TW.dropdashTimers =
+		{
+			2, 2, 2, 2, 2, 5, 5, 5, 5, 0
+		}
+		objA0.animation.timer = TW.dropdashTimers[objA0.animation.frame]
+		objA0.animation.frame++
+		objA0.animation.sprite = objA0.animation.frame-1
+		if (objA0.animation.frame == 10)
+		{
+			UnloadObject()
+			return
+		}
+	}
+	DrawObject()
+}

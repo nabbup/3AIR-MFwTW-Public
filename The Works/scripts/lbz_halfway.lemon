@@ -1,0 +1,462 @@
+global u8 TW_LBZ2_HALFWAY // 0 : skip 1 : origins 2 : S3C
+// use this function to just skip the cutscene outright. by default used for Knuckles' boss arena since he's usually only meant to be there.
+function bool TW.skipLBZ2Halfway()
+{
+	return !TW_LBZ2_HALFWAY || (isMainCharacter(CHARACTER_KNUCKLES) && (camera.position.y.u16 < 0x0500)) // the game checks for knuckles' boss arena like this
+}
+
+// the version of the function from the standalone mod i made in case anyone happens to be using it alongside the new The Works update
+function bool LBZ2.skipTransition()
+{
+	return true
+}
+
+// technically with the way the code below works you can have this trigger with any zone and it'd probably work.
+// i don't reccomend that though because it'd make no sense
+function void TriggerNextZone(u16 zoneAndAct)
+{
+	if (global.zone_act == 0x0601 && !TW.skipLBZ2Halfway())
+		TW.LBZ2_Halfway()
+	base.TriggerNextZone(zoneAndAct)
+}
+
+function bool TW.Halfway_S3C()
+{
+	return TW_LBZ2_HALFWAY == 2
+}
+
+function bool TW.Halfway_SomeOriginsButSomeS3C() // not including this as a toggle because it's kinda niche #tbh
+{
+	return false
+}
+
+function void TW.LBZ2_Halfway()
+{
+	playMusic(MUSIC_CTRL_FADEOUT)
+	kosinski.queue_size = 0
+	
+	zeroMemory(0xffffff10, 0x6c)
+	
+	ClearPatternLoadingQueue()
+	// running UpdateLevelDisplay before the screen fades mainly so the extra screen size with OSR updates the background scrolling correctly
+	UpdateLevelDisplay()
+	// Remove garbage values for plane A that would be visible on the upper left otherwise
+	VDP.Util.clearPatternRectInVRAM(0xc000, 0xd000, 0x80, 0x40, 0x60)
+	if (TW.Halfway_S3C())
+	{
+		playSound(0x4e)
+		FadeScreenToWhiteBlocking()
+	}
+	else
+		FadeOutScreenBlocking()
+	if (TW.Halfway_S3C())
+	{
+		for (u8 i = 0; i < 30; i++)
+			yieldInWhiteScreen()
+	}
+	
+	requestLoadingPatterns(0x02)
+	LoadRequiredSpritePatterns()
+		
+	water.fullscreen = 0
+	level.water_present = 0
+
+	zeroMemory(0xffffb000, 0x2000)
+	
+	Kosinski.decompress(0x0cca20, 0xffff0000)
+	Kosinski.decompress(0x0cc6a0, A1)
+	Kosinski.decompress(0x0d2504, A1)
+	
+	updateSpritePattern(0xffff0000, TitleScreenSK.Background.targetInVRAM, 0x0e20)
+	Enigma.decompress(0x0cc3aa, 0xffff7cc0, (TitleScreenSK.Background.targetInVRAM >> 5))
+	
+	Kosinski.decompress(0x0d33e4, 0xffff4e00)
+	updateSpritePattern(0xffff4e00, TitleScreenSK.DeathEgg.targetInVRAM, 0x0720)
+
+	Kosinski.decompress(0x0d3a64, 0xffff5d00)
+	updateSpritePattern(0xffff5d00, TitleScreenSK.Mountain.targetInVRAM, 0x0150)
+	
+	A1 = 0xffff7cc0
+	D0 = 0x60000003
+	fn005d24()
+	
+	Kosinski.addToDecompressionQueue(0x0d4ba6, 0xffff4800)
+	
+	copyMemory(0xfffffc80, 0x005588, 0x80)
+	// ... S3C's explosions need the global palette, so they're being copied into the line after they'd normally be at.
+	copyMemory(0xfffffcb0, 0x0a8a4c, 0x10)
+	palette_fade.range = 0x3f
+	global.fade_timer = 0x16
+	camera.screenshake.state = 0
+	
+	if (!TW.Halfway_S3C() || TW.Halfway_SomeOriginsButSomeS3C())
+		Audio.playAudio("lbz2_deathegg_fall", AudioContext.CONTEXT_MUSIC)
+	
+	u32[0xffffb000] = makeCallable(TW.Halfway_Mountain)
+	u32 deathEggAddress = 0xffffb04a //(TW.Halfway_S3C()) ? 0xffffcf82 : 0xffffb04a
+	u32[deathEggAddress] = makeCallable(TW.Halfway_DeathEgg)
+	u16[deathEggAddress + 0x44] = 0xb000
+	
+	bool startFadeOut = false
+	camera.position.y.u16 = 0
+	camera.position.x.u16 = 0x0133 + getScreenExtend()
+	
+	while (true)
+	{
+		while (true)
+		{
+			//TW.Halfway_Pause()
+			global.level_started = 0
+			
+			if (((control.pad1.pressed & CONTROL_START) || u8[deathEggAddress + 0x05] == 3) && !startFadeOut)
+			{
+				global.fade_timer = 0x20
+				if (TW.Halfway_S3C() && !TW.Halfway_SomeOriginsButSomeS3C())
+					global.fade_timer *= 2
+				startFadeOut = true
+			}
+			
+			global.frame_state = 0x08
+			Kosinski.ProcessDecompressionQueue()
+			waitForNextFrame()
+						
+			Renderer.enableDefaultPlane(1, false)
+			Renderer.enableDefaultPlane(3, false)
+
+
+			if (global.fade_timer != 0)
+			{
+				--global.fade_timer
+				if (startFadeOut)
+				{
+					if (!TW.Halfway_S3C() || (global.fade_timer % 4) < 2 || TW.Halfway_SomeOriginsButSomeS3C())
+						FadeOutPalette()
+					if (TW.Halfway_S3C() && !TW.Halfway_SomeOriginsButSomeS3C())
+						continue // skips over updating logic for S3C accuracy while fading out the scene
+				}
+				else
+				{
+					if (TW.Halfway_S3C())
+					{
+						if (global.framecounter % 3)
+							++global.fade_timer
+						FadeInFromWhite()
+					}
+					else
+						FadeInPalette()
+				}
+			}
+			
+			UpdateGameObjects()
+			UpdateCamera()
+			TW.Halfway_Display()
+			Kosinski.ProcessModules()
+			RenderSprites()
+			break
+		}
+
+		if (startFadeOut == true && global.fade_timer == 0)
+			break
+	}
+	Audio.stopContext(AudioContext.CONTEXT_MUSIC)
+	Audio.stopContext(AudioContext.CONTEXT_SOUND)
+}
+
+/*
+function void TW.Halfway_Pause()
+{
+	if (control.pad1.pressed & CONTROL_START)
+	{
+		global.game.paused = true
+		global.frame_state = 0x10
+		control.pad1.pressed &= ~CONTROL_START
+		Audio.pauseContext(AudioContext.CONTEXT_MUSIC)
+		Audio.pauseContext(AudioContext.CONTEXT_SOUND)
+		while (true)
+		{
+			enableCustomPlaneReset = false	// Maintain custom planes that were set before the pause
+			waitForNextFrame()
+			enableCustomPlaneReset = false	// ...also for the next frame (relevant in case of e.g. restart)
+
+			// Undo increase of global framecounter (see "VInt.InnerUpdate"), to avoid messing up animations that rely on it
+			--global.framecounter
+			if (Input.buttonPressed(0, BUTTON_START))
+			{
+				Audio.resumeContext(AudioContext.CONTEXT_MUSIC)
+				Audio.resumeContext(AudioContext.CONTEXT_SOUND)
+				global.game.paused = false
+				control.pad1.pressed &= ~CONTROL_START
+				break
+			}
+		}
+	}
+}
+*/
+
+function void TW.Halfway_Display()
+{
+	camera.foreground.x.u16 = camera.position.x.u16
+	camera.foreground.y.u16 = camera.position.y.u16
+	
+	scrolloffset.y.planeB = camera.position.y.u16-0x10
+	D2 = -getScreenExtend()
+	if (TW.Halfway_S3C())
+		D2 -= 13
+	
+	A1 = 0xffffe000
+	D0.u16 = camera.position.x.u16 + D2.u16
+	D0.s16 = -D0.s16
+	D0 = (D0 << 16)
+	D0.u16 = camera.position.x.u16.player2 + D2.u16
+	D0.s16 = -D0.s16
+
+	for (u8 i = 0; i < getScreenHeight(); ++i)
+	{
+		u32[(A1+=4)-4] = D0
+	}
+}
+
+function void TW.Halfway_Mountain()
+{
+	if (objA0.base_state)
+	{
+		objA0.position.x.u16 = 0x1e8+(getScreenExtend()*2)
+		if (TW.Halfway_S3C())
+			objA0.position.x.u16 += 11
+		objA0.position.y.u16 = 0x138
+		DrawObject()
+		// taking a page out of the S&K title screen by rendering the wider background here
+		Renderer.drawSprite("bg_title_screen_sk", 256+(getScreenExtend()*2) + (TW.Halfway_S3C() ? 11 : 0), objA0.position.y.u16-0x28, 0x00, SPRITE_FLAG_WORLDSPACE, 0x1100)
+		return
+	}
+	objA0.mapping_offset = 0x0cba4c
+	objA0.sprite_attributes = (sprite_attribute.PALETTE.LINE3 | (TitleScreenSK.Mountain.targetInVRAM >> 5))
+	objA0.render_flags = (render_flag.WORLD | render_flag.VISIBLE)
+	objA0.sprite_priority = 0x0100
+	objA0.box_size.x = 0x30
+	objA0.box_size.y = 0x08
+	objA0.base_state++
+	DrawObject()
+}
+
+function void TW.Halfway_DeathEgg()
+{
+	if (objA0.base_state)
+	{
+		camera.position.x.u16.player2 = 0x0d		
+		A1 = 0xffff0000 + u16[A0 + 0x44]
+		objA0.position.y += (1 << 16) + 0x8000
+		objA0.position.y.u16 = min(objA0.position.y.u16, objA1.position.y.u16-0x38)
+		if (objA0.position.y.u16 == objA1.position.y.u16-0x38 && objA0.base_state == 1)
+		{
+			objA0.animation.timer = 0
+			objA0.base_state++
+			if (!TW.Halfway_S3C() || TW.Halfway_SomeOriginsButSomeS3C())
+				playSound(SFX_COLLAPSE)
+			else
+			{
+				camera.screenshake.state = 0x1e
+				playSound(0x5F)
+				playSound(0x9b)
+			}
+		}
+		
+		//if (u16[0xffffee64] != 0x0100)
+		{
+			A1 = 0xffff7cc0
+			D0 = 0x60000003
+			D1.u16 = camera.position.y.u16-0x10
+			fn005ce8()
+		}
+		if (!TW.Halfway_S3C())
+		{
+			if (objA0.base_state == 1)
+			{
+				if ((objA0.animation.timer++) % 7 == 0)
+					TW.Halfway_DeathEggExplosion(-88, 28)
+			}
+			else if (objA0.base_state <= 3)
+			{
+				if ((objA0.animation.timer++) % 12 == 0)
+					TW.Halfway_DeathEggExplosion(-72, 1)
+				if (objA0.base_state == 2)
+				{
+					if (objA0.animation.timer < 32)
+						playSound(0xcc)
+					if (objA0.animation.timer == 160) // 128 in decomp, fading is shorter here though
+						objA0.base_state = 3
+				}
+			}
+		}
+		else
+		{
+			if (objA0.value3a < 15)
+			{
+				if ((objA0.animation.timer++) % 16 == 0)
+					TW.Halfway_DeathEggExplosion(-88, 28)
+			}
+			else
+			{
+				if ((objA0.animation.timer++) == 224)
+					objA0.base_state = 3
+			}
+			if (objA0.base_state == 2 && TW.Halfway_SomeOriginsButSomeS3C())
+			{
+				if (objA0.animation.timer < 32)
+					playSound(0xcc)
+			}
+		}
+		DrawObject()
+		return
+	}
+	objA0.mapping_offset = 0x0cb924
+	objA0.sprite_attributes = (sprite_attribute.PALETTE.LINE2 | (TitleScreenSK.DeathEgg.targetInVRAM >> 5))
+	objA0.render_flags = (render_flag.WORLD | render_flag.VISIBLE)
+	objA0.position.x.u16 = 0x1e8+(getScreenExtend()*2)
+	objA0.position.y.u16 = 0
+	if (TW.Halfway_S3C())
+	{
+		objA0.position.x.u16 += 11
+		if (!TW.Halfway_SomeOriginsButSomeS3C())
+			objA0.position.y.u16 += 0x31
+		objA0.animation.timer = 11
+	}
+	objA0.sprite_priority = 0x0180
+	objA0.box_size.x = 0x40
+	objA0.box_size.y = 0x40
+	objA0.base_state++
+	
+	DrawObject()
+	
+	if (allocDynamicObjectStd())
+	{
+		objA1.update_address = makeCallable(TW.Halfway_Camera)
+		u32[A1 + 0x10] = 0x10000
+		u16[A1 + 0x44] = A0.u16
+	}
+}
+
+define Halfway_scrollSpeed = u32[A0 + 0x10]
+define Halfway_scrollPosY = u32[A0 + 0x20]
+
+function void TW.Halfway_Camera()
+{
+	A1 = 0xffff0000 + u16[A0 + 0x44]
+	Halfway_scrollPosY += Halfway_scrollSpeed
+	camera.position.x.u16 = 0x0133 + getScreenExtend()
+	camera.position.y = Halfway_scrollPosY
+	if (objA1.base_state == 2)
+	{
+		if (objA1.animation.timer < 32 && (!TW.Halfway_S3C() || TW.Halfway_SomeOriginsButSomeS3C()))
+		{
+			camera.position.x.u16 += System.randRange(-(Halfway_scrollSpeed >> 14), (Halfway_scrollSpeed >> 14) + 1)
+			camera.position.y.u16 += System.randRange(-(Halfway_scrollSpeed >> 14), (Halfway_scrollSpeed >> 14) + 1)
+		}
+		else if (camera.screenshake.state)
+		{
+			fn005d62()
+			camera.position.x.u16 += u16[0xffffee68]
+			camera.position.y.u16 += u16[0xffffee6c]
+		}
+		
+		if (!TW.Halfway_S3C() || TW.Halfway_SomeOriginsButSomeS3C())
+		{
+			if (Halfway_scrollSpeed > 0)
+			{
+				Halfway_scrollSpeed -= 736
+				if (Halfway_scrollSpeed < 0x4000)
+					Halfway_scrollSpeed = 0x4000
+			}
+		}
+		else
+		{
+			Halfway_scrollSpeed = 0x8000
+			if (camera.position.y >= 0x00c00000 && Halfway_scrollSpeed)
+				Halfway_scrollSpeed = 0
+		}
+	}
+}
+
+function void TW.Halfway_DeathEggExplosion(s8 yLow, s8 yHigh)
+{
+	if (allocDynamicObjectStd())
+	{
+		objA1.update_address = makeCallable(TW.Halfway_explosionUpdate)
+		objA1.render_flags = (render_flag.WORLD | render_flag.VISIBLE)
+		objA1.velocity.y = 0x80
+		objA1.animation.sprite = 0
+		u16[A1 + 0x44] = A0.u16
+		
+		if (TW.Halfway_S3C())
+		{
+			playSound(0x7f)
+			objA1.box_size.x = 0x0c
+			objA1.box_size.y = 0x0c
+			objA1.update_address = makeCallable(TW.Halfway_S3CPuff)
+			objA1.sprite_attributes = (0x05a0 | sprite_attribute.PALETTE.LINE1)
+			objA1.animation.timer = 3
+			objA1.mapping_offset = 0x01e758
+			
+			// predetermined locations because i swear S3C does that
+			constant array<s16> S3C_X = { 20, -46, -12, 25, 3, -19, 43, 10, -22, 25, -21, 32, -30, -37, -2 }
+			constant array<s16> S3C_Y = { 42, 2, 43, -21, 11, -37, -29, 3, -45, -20, 12, -36, -28, 4, -44 }
+			objA1.position.x.u16 = objA0.position.x.u16 + S3C_X[objA0.value3a]
+			objA1.position.y.u16 = objA0.position.y.u16 + S3C_Y[objA0.value3a]
+			objA0.value3a++
+		}
+		else
+		{
+			objA1.position.x = objA0.position.x + (System.randRange(-48, 49) << 16)
+			objA1.position.y = objA0.position.y + (System.randRange(yLow, yHigh) << 16)
+			objA1.position.y.u16 += 0x30
+		}
+	}
+}
+
+function void TW.Halfway_S3CPuff()
+{
+	A1 = 0xffff0000 + u16[A0 + 0x44]
+	if (objA1.base_state == 1) // (not crashed into mountain)
+		objA0.position.y += (1 << 16) + 0x8000
+	--objA0.animation.timer
+	if (s8(objA0.animation.timer) < 0)
+	{
+		objA0.animation.timer = 8
+		++objA0.animation.sprite
+		if (objA0.animation.sprite == 5)
+		{
+			UnloadObject()
+			return
+		}
+	}
+	DrawObject()
+}
+
+function void TW.Halfway_explosionUpdate()
+{
+	UpdateMovementStraightSimple()
+	// generic visual effect code, pretty much.
+	objA0.animation.timer++
+	if (objA0.animation.timer == 5)
+	{
+		objA0.animation.timer = 0
+		objA0.animation.sprite++
+		if (objA0.animation.sprite > 4)
+		{
+			UnloadObject()
+			return
+		}
+	}
+	DrawObject()
+}
+
+function bool Standalone.onWriteToSpriteTable(s16 px, s16 py, u16 renderQueue)
+{
+	if (objA0.update_address == makeCallable(TW.Halfway_explosionUpdate))
+	{
+		string key = stringformat("tw_halfway_explode_%02x", objA0.animation.sprite)
+		Renderer.drawCustomSprite(key, px, py, 0x10, 0, renderQueue)
+		return true
+	}
+	return base.Standalone.onWriteToSpriteTable(px, py, renderQueue)
+}

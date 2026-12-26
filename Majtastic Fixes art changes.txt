@@ -1,0 +1,78 @@
+-- MAJTASTIC FIXES - Sonic 3 A.I.R. --
+An acquired taste is required to enjoy to the fullest extent
+
+2026 HOLIDAY SPECIAL
+
+- Tails' walk cycle has been redone to polish its spritework and sprite centering (with help from Millard and BlitzHunter)
+- Super Sonic's angled walking has their back spines pointed upward to match the not-angled version
+- Sonic and Knuckles have various sprites adjusted since the SHC release
+- Tweaked Data Select portaits to improve compatibility with ECF and load palettes consistently
+
+SHC2026 RELEASE
+
+CREDITS:
+- Leads: majunior and nabbup
+- Programming: nabbup
+- Primary artists: majunior, nabbup, BlitzHunter, S_A3, AtomiswaveLuhke
+- Additional contributions: Emi Cuvie (prerender work), valerieturron (original Sonic surfboard edits), CallMeWinter (original Tails design creator), D-13, coolswag33, Davil, smoke_le_bloke, Bumper Top (Tails art assistance), MattM4nia (miscellaneous rawdata graphic replacements and custom Dropdash sound), Novelty Man (Sonic Stars' Dropdash sound), Millard (suggestions on sprite changes)
+- Extended Super Sonic sprite set originally created by the Sonic 3 Complete team and A+Start (for Origins sprite equivalents)
+
+SECTIONS: Sonic - Tails - Knuckles - Super Sonic - Miscellaneous
+
+-- Sonic
+- All sprites with his S2 design have been changed to match his S3 design (including sideways Corkscrew running, FBZ monkey bars, and some of the Super transform sprites)
+- Run has been edited to better match turntable run's shading
+- Shoe soles have been made black in all sprites where the red sole is present
+- Shimmy was edited to not use a older head and new shoes
+- Turning animations have been refined to further consistency at certain angles across various poses (standing, running, lifted)
+- Full ball on rolling and Spindashing use Knuckles' sprites to distinguish them from Sonic 2's sprites
+- Edited ear on pushing
+- Sonic's shoes are no longer pointy all the time
+- Gloves on spring have been replaced with the idle sprite ones
+- Quills on Sonic's looking up sprites are edited to not be as ugly
+- Sonic now has his tail in places they were missing (Idle animation)
+- Walk cycle now has proper head placement and fixes some of its other issues from being edited off of Sonic 2's
+- New end poses both for Sonic and Super Sonic (prerendered or tweaked versions of the original sprites)
+- Continue head uses a different angle
+- New crouch sprites to make Sonic's face actually visible (based on Sonic 1)
+- Brand new Dropdash animation inspired by Sonic Origins
+- Surfboarding sprites in Angel Island (with The Works) have been redesigned to look much nicer with the rest of Sonic's sprites
+- Signpost has been edited with a new hand and better spines
+
+-- Tails
+- Brand new sheet to give him a design with a similar standard to Sonic and Knuckles
+- New sprite for drowning
+- 2 frames when piloting the tornado in intro and outro
+- 2 balance animations based on ones seen in Sonic Clackers
+- New end pose sprite (prerendered or tweaked versions of the original sprites)
+
+-- Knuckles
+- Eye shading is now present on every sprite
+- Sprites such as crouch and hanging now use his idle face and edited dreads to look nicer
+- Hanging sprites now have his tail present
+- One of Knuckles' gloves on his air gasp sprite has been tweaked to add detailing
+- Sprites for clinging onto poles in Hydrocity use new gloves instead of using Sonic's
+- Pupil on victory sprite has been changed to match the Data Select sprite
+- Walk and run offsets have been changed to better match Sonic's
+- Angled and cutscene running no longer have leftovers from Sonic's sprites
+- Missing/incorrect pixels across various sprites have been corrected
+- Knuckles' appearance in his AIZ intro when curling up prior to being blown up by Eggrobo's bomb has been adjusted to match his normal sprites more closely
+
+-- Super Sonic
+- All sprites have his actual Super Sonic design present instead of normal Sonic animations (based on Sonic 3 Complete and Sonic Origins, with new edits done)
+- All changes from Sonic also apply to Super Sonic, of course
+- Additional crouch frame to match normal Sonic
+
+-- Miscellaneous
+- Sonic 3 A.I.R. branding has been redone to match existing logos from the Genesis version on the Title Screen, main menu, and in Title Cards
+- Improved Data Select's widescreen extension, based on Sonic Origins
+- New shaded Spindash dust and edited Dropdash dust (with The Works) from Sonic Mania Plus
+- Capsule tops now use the darkest skin tone instead of the lightest to match the shading gradient better
+- New Sonic, Super Sonic, and Super Tails Data Select save portraits to appear more prerendered and match Knuckles' art closer
+- Animal buddies have been edited to distinguish them from Sonic 1/2's recolored sprites in the vanilla game
+- Hydrocity, Launch Base, and Death Egg have new portraits to better match their final appearance in game
+- Edited Super Emeralds in Data Select to clean up colors
+- Competition sprites (while using The Works) have been edited to match their new appearances in the main game
+- New graphics can be used on the Classic/Blue Shield to match the style of the other shields
+- A few of Mecha Sonic's sprites have been given a nose where they were previously missing
+- Poles in Time Attack use new sprites upscaled from the ones in Competition

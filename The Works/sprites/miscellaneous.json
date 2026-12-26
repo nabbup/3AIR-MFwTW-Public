@@ -1,0 +1,51 @@
+{
+	"mhz_mole_overlay": { "File": "mhz_mole_overlay.bmp"},
+	
+	"big_shaker_pole_0": { "File": "big_shaker_pole.bmp", "Rect": "0,0,48,96" },
+	"big_shaker_pole_1": { "File": "big_shaker_pole.bmp", "Rect": "48,0,48,96" },
+	"big_shaker_pole_2": { "File": "big_shaker_pole.bmp", "Rect": "96,0,48,96" },
+	
+	"superpig_0x00":  { "File": "evilpig.bmp", "Rect": "0,0,24,16", "Center": "12,8" },
+	"superpig_0x01":  { "File": "evilpig.bmp", "Rect": "24,0,24,16", "Center": "12,8" },
+	
+	"tw_dropdash_0x00":  { "File": "dropdash.bmp", "Rect": "0,0,32,40", "Center": "24,24" },
+	"tw_dropdash_0x01":  { "File": "dropdash.bmp", "Rect": "32,0,32,40", "Center": "24,24" },
+	"tw_dropdash_0x02":  { "File": "dropdash.bmp", "Rect": "64,0,32,40", "Center": "24,24" },
+	"tw_dropdash_0x03":  { "File": "dropdash.bmp", "Rect": "96,0,32,40", "Center": "24,24" },
+	"tw_dropdash_0x04":  { "File": "dropdash.bmp", "Rect": "128,0,32,40", "Center": "24,24" },
+	"tw_dropdash_0x05":  { "File": "dropdash.bmp", "Rect": "160,0,32,40", "Center": "24,24" },
+	"tw_dropdash_0x06":  { "File": "dropdash.bmp", "Rect": "192,0,32,40", "Center": "24,24" },
+	"tw_dropdash_0x07":  { "File": "dropdash.bmp", "Rect": "224,0,32,40", "Center": "24,24" },
+	"tw_dropdash_0x08":  { "File": "dropdash.bmp", "Rect": "256,0,32,40", "Center": "24,24" },
+	// thank you DAGE.
+	"tw_dropdash_s2dage_0x00":  { "File": "dropdash_s2dage.bmp", "Rect": "0,0,32,40", "Center": "24,24" },
+	"tw_dropdash_s2dage_0x01":  { "File": "dropdash_s2dage.bmp", "Rect": "32,0,32,40", "Center": "24,24" },
+	"tw_dropdash_s2dage_0x02":  { "File": "dropdash_s2dage.bmp", "Rect": "64,0,32,40", "Center": "24,24" },
+	"tw_dropdash_s2dage_0x03":  { "File": "dropdash_s2dage.bmp", "Rect": "96,0,32,40", "Center": "24,24" },
+	"tw_dropdash_s2dage_0x04":  { "File": "dropdash_s2dage.bmp", "Rect": "128,0,32,40", "Center": "24,24" },
+	"tw_dropdash_s2dage_0x05":  { "File": "dropdash_s2dage.bmp", "Rect": "160,0,32,40", "Center": "24,24" },
+	"tw_dropdash_s2dage_0x06":  { "File": "dropdash_s2dage.bmp", "Rect": "192,0,32,40", "Center": "24,24" },
+	"tw_dropdash_s2dage_0x07":  { "File": "dropdash_s2dage.bmp", "Rect": "224,0,32,40", "Center": "24,24" },
+	"tw_dropdash_s2dage_0x08":  { "File": "dropdash_s2dage.bmp", "Rect": "256,0,32,40", "Center": "24,24" },
+	
+	"ssz_wreckingball_00": { "File": "ssz_wreckingball.bmp", "Rect": "0,0,48,48", "Center": "24,24" },
+	"ssz_wreckingball_01": { "File": "ssz_wreckingball.bmp", "Rect": "48,0,48,48", "Center": "24,24" },
+	"ssz_wreckingball_02": { "File": "ssz_wreckingball.bmp", "Rect": "96,0,48,48", "Center": "24,24" },
+	"ssz_wreckingball_03": { "File": "ssz_wreckingball.bmp", "Rect": "144,0,48,48", "Center": "24,24" },
+	"ssz_wreckingball_04": { "File": "ssz_wreckingball.bmp", "Rect": "192,0,48,48", "Center": "24,24" },
+	"ssz_wreckingball_05": { "File": "ssz_wreckingball.bmp", "Rect": "240,0,48,48", "Center": "24,24" },
+	"ssz_wreckingball_06": { "File": "ssz_wreckingball.bmp", "Rect": "288,0,48,48", "Center": "24,24" },
+	"ssz_wreckingball_07": { "File": "ssz_wreckingball.bmp", "Rect": "336,0,48,48", "Center": "24,24" },
+	"ssz_wreckingball_overlay": { "File": "ssz_wreckingball.bmp", "Rect": "0,48,48,48", "Center": "24,24" },
+	
+	//th "head" gibs (gray)
+	"twin_hammer_gib_0x00":  { "File": "twin_hammer_pieces.bmp", "Rect": "0,0,16,16", "Center": "20,24" },
+	"twin_hammer_gib_0x01":  { "File": "twin_hammer_pieces.bmp", "Rect": "16,0,16,16", "Center": "-8,24" },
+	"twin_hammer_gib_0x02":  { "File": "twin_hammer_pieces.bmp", "Rect": "0,16,16,16", "Center": "20,-4" },
+	"twin_hammer_gib_0x03":  { "File": "twin_hammer_pieces.bmp", "Rect": "16,16,16,16", "Center": "-8,-4" },
+	//th "body" gibs (yellow)
+	"twin_hammer_gib_0x04":  { "File": "twin_hammer_pieces.bmp", "Rect": "32,0,24,16", "Center": "24,24" },
+	"twin_hammer_gib_0x05":  { "File": "twin_hammer_pieces.bmp", "Rect": "56,0,24,16", "Center": "-4,24" },
+	"twin_hammer_gib_0x06":  { "File": "twin_hammer_pieces.bmp", "Rect": "32,16,24,16", "Center": "24,8" },
+	"twin_hammer_gib_0x07":  { "File": "twin_hammer_pieces.bmp", "Rect": "56,16,24,16", "Center": "-4,8" }
+}

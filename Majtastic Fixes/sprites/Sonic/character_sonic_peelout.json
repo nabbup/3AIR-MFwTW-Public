@@ -1,0 +1,6 @@
+{
+	"sonic_peelout_0":  { "File": "character_sonic_peelout.bmp", "Rect": "0,0,42,40", "Center": "19,20" },
+	"sonic_peelout_1":  { "File": "character_sonic_peelout.bmp", "Rect": "44,0,42,40", "Center": "19,20" },
+	"sonic_peelout_2":  { "File": "character_sonic_peelout.bmp", "Rect": "89,0,42,40", "Center": "19,20" },
+	"sonic_peelout_3":  { "File": "character_sonic_peelout.bmp", "Rect": "133,0,42,40", "Center": "19,20" }
+}

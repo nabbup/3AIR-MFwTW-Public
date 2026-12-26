@@ -1,0 +1,6 @@
+{
+	"character_sonic_frozen_0x00":  { "File": "character_sonic_frozen.bmp", "Rect": "8,8,35,40", "Center": "17,20" },
+	"character_sonic_frozen_0x01":  { "File": "character_sonic_frozen.bmp", "Rect": "51,8,35,40", "Center": "17,20" },
+	"character_sonic_frozen_0x02":  { "File": "character_sonic_frozen.bmp", "Rect": "94,8,35,40", "Center": "17,20" },
+	"character_sonic_frozen_0x03":  { "File": "character_sonic_frozen.bmp", "Rect": "137,8,35,40", "Center": "17,20" },
+}

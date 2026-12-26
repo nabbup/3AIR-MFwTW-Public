@@ -1,0 +1,8 @@
+{	
+	"tw_comp_00":  { "File": "unused_titlecards.bmp", "Rect": "0,0,120,40", "Center": "60,20" }, // alz
+	"tw_comp_01":  { "File": "unused_titlecards.bmp", "Rect": "0,40,120,40", "Center": "60,20" }, // bpz
+	"tw_comp_02":  { "File": "unused_titlecards.bmp", "Rect": "0,120,120,40", "Center": "60,20" }, // dpz
+	"tw_comp_03":  { "File": "unused_titlecards.bmp", "Rect": "0,80,120,40", "Center": "60,20" }, // cgz
+	"tw_comp_04":  { "File": "unused_titlecards.bmp", "Rect": "0,160,120,40", "Center": "60,20" }, // emz
+
+}

@@ -1,0 +1,52 @@
+global u8 TW_JAWZ
+
+//# address-hook(0x085760) end(0x0857aa)
+function void fn085760()
+{
+	u32 prevadd = objA0.update_address
+	base.fn085760()
+	if (prevadd != addressof(Jawz.Update) || TW_JAWZ)
+		return
+	objA0.update_address = addressof(SmallExplosion.BaseUpdate)
+	objA0.base_state = 2
+	if (allocDynamicObjectStd())
+	{
+		// Spawn floating points display
+		objA1.update_address = addressof(FloatingPoints.Init)
+		objA1.position.x.u16 = objA0.position.x.u16
+		objA1.position.y.u16 = objA0.position.y.u16
+		D0.u16 = objA0.value3e >> 1
+		objA1.animation.sprite = D0.u8
+	}
+}
+
+//# address-hook(0x0878ce) end(0x08790c)
+function void Jawz.Update()
+{
+	base.Jawz.Update()
+	if (A1 < 0xffffb000 || objA0.update_address != addressof(UnloadObject))
+		return
+	playSound(SFX_POP)
+	if TW_JAWZ < 2
+	{
+		Enemy.addScore(A0, 0x0857ac)
+		if (allocDynamicObjectStd())
+		{
+			// Spawn floating points display
+			objA1.update_address = addressof(FloatingPoints.Init)
+			objA1.position.x.u16 = objA0.position.x.u16
+			objA1.position.y.u16 = objA0.position.y.u16
+			D0.u16 = objA0.value3e >> 1
+			objA1.animation.sprite = D0.u8
+		}
+		return
+	}
+	if (allocDynamicObjectStd())
+	{
+		// Create a freed critter
+		objA1.update_address = addressof(FreedAnimal.BaseUpdate)
+		objA1.position.x.u16 = objA0.position.x.u16
+		objA1.position.y.u16 = objA0.position.y.u16
+		u16[A1 + 0x3e] = objA0.value3e
+	}
+}

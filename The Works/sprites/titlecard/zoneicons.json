@@ -1,0 +1,54 @@
+{
+	"zoneicon_act1": { "File": "zoneicons.bmp", "Rect": "0,0,32,32", "Center": "0,0" },
+	"zoneicon_act2": { "File": "zoneicons.bmp", "Rect": "32,0,32,32", "Center": "0,0" },
+	"zoneicon_act3": { "File": "zoneicons.bmp", "Rect": "64,0,32,32", "Center": "0,0" },
+	
+	"zoneicon_tw_aiz": { "File": "zoneicons.bmp", "Rect": "96,0,32,32", "Center": "0,0" },
+	"zoneicon_tw_hcz": { "File": "zoneicons.bmp", "Rect": "96,32,32,32", "Center": "0,0" },
+	"zoneicon_tw_mgz": { "File": "zoneicons.bmp", "Rect": "96,64,32,32", "Center": "0,0" },
+	"zoneicon_tw_cnz": { "File": "zoneicons.bmp", "Rect": "96,96,32,32", "Center": "0,0" },
+	"zoneicon_tw_icz": { "File": "zoneicons.bmp", "Rect": "96,128,32,32", "Center": "0,0" },
+	"zoneicon_tw_lbz": { "File": "zoneicons.bmp", "Rect": "96,160,32,32", "Center": "0,0" },
+	"zoneicon_tw_mhz": { "File": "zoneicons.bmp", "Rect": "128,0,32,32", "Center": "0,0" },
+	"zoneicon_tw_fbz": { "File": "zoneicons.bmp", "Rect": "128,32,32,32", "Center": "0,0" },
+	"zoneicon_tw_soz": { "File": "zoneicons.bmp", "Rect": "128,64,32,32", "Center": "0,0" },
+	"zoneicon_tw_lrz": { "File": "zoneicons.bmp", "Rect": "128,96,32,32", "Center": "0,0" },
+	"zoneicon_tw_hpz":  { "File": "zoneicons.bmp", "Rect": "0,64,32,32", "Center": "0,0" }, // from s3c (unused)
+	"zoneicon_tw_ssz": { "File": "zoneicons.bmp", "Rect": "128,128,32,32", "Center": "0,0" },
+	"zoneicon_tw_dez": { "File": "zoneicons.bmp", "Rect": "128,160,32,32", "Center": "0,0" },
+	"zoneicon_tw_ddz":  { "File": "zoneicons.bmp", "Rect": "0,96,32,32", "Center": "0,0" }, // from s3c (unused)
+	
+	"zoneicon_s3u_aiz": { "File": "zoneicons.bmp", "Rect": "96,0,32,32", "Center": "0,0" }, // same as tw
+	"zoneicon_s3u_hcz": { "File": "zoneicons.bmp", "Rect": "160,32,32,32", "Center": "0,0" },
+	"zoneicon_s3u_mgz": { "File": "zoneicons.bmp", "Rect": "160,64,32,32", "Center": "0,0" },
+	"zoneicon_s3u_cnz": { "File": "zoneicons.bmp", "Rect": "160,96,32,32", "Center": "0,0" },
+	"zoneicon_s3u_icz": { "File": "zoneicons.bmp", "Rect": "160,128,32,32", "Center": "0,0" },
+	"zoneicon_s3u_lbz": { "File": "zoneicons.bmp", "Rect": "160,160,32,32", "Center": "0,0" },
+	"zoneicon_s3u_mhz": { "File": "zoneicons.bmp", "Rect": "192,0,32,32", "Center": "0,0" },
+	"zoneicon_s3u_fbz": { "File": "zoneicons.bmp", "Rect": "192,32,32,32", "Center": "0,0" },
+	"zoneicon_s3u_soz": { "File": "zoneicons.bmp", "Rect": "192,64,32,32", "Center": "0,0" },
+	"zoneicon_s3u_lrz": { "File": "zoneicons.bmp", "Rect": "192,96,32,32", "Center": "0,0" },
+	"zoneicon_s3u_hpz":  { "File": "zoneicons.bmp", "Rect": "0,64,32,32", "Center": "0,0" }, // from s3c (unused)
+	"zoneicon_s3u_ssz": { "File": "zoneicons.bmp", "Rect": "192,128,32,32", "Center": "0,0" },
+	"zoneicon_s3u_dez": { "File": "zoneicons.bmp", "Rect": "192,160,32,32", "Center": "0,0" },
+	"zoneicon_s3u_ddz":  { "File": "zoneicons.bmp", "Rect": "0,96,32,32", "Center": "0,0" }, // from s3c (unused)
+	
+	"zoneicon_s3c_aiz": { "File": "zoneicons.bmp", "Rect": "96,0,32,32", "Center": "0,0" }, // same as tw
+	"zoneicon_s3c_hcz": { "File": "zoneicons.bmp", "Rect": "224,32,32,32", "Center": "0,0" },
+	"zoneicon_s3c_mgz": { "File": "zoneicons.bmp", "Rect": "160,64,32,32", "Center": "0,0" }, // same as s3u
+	"zoneicon_s3c_cnz": { "File": "zoneicons.bmp", "Rect": "224,96,32,32", "Center": "0,0" },
+	"zoneicon_s3c_icz": { "File": "zoneicons.bmp", "Rect": "160,128,32,32", "Center": "0,0" }, // same as s3u
+	"zoneicon_s3c_lbz": { "File": "zoneicons.bmp", "Rect": "224,160,32,32", "Center": "0,0" },
+	"zoneicon_s3c_mhz": { "File": "zoneicons.bmp", "Rect": "192,0,32,32", "Center": "0,0" }, // same as s3u
+	"zoneicon_s3c_fbz": { "File": "zoneicons.bmp", "Rect": "256,32,32,32", "Center": "0,0" },
+	"zoneicon_s3c_soz": { "File": "zoneicons.bmp", "Rect": "192,64,32,32", "Center": "0,0" }, // same as s3u
+	"zoneicon_s3c_lrz": { "File": "zoneicons.bmp", "Rect": "256,96,32,32", "Center": "0,0" },
+	"zoneicon_s3c_hpz":  { "File": "zoneicons.bmp", "Rect": "0,64,32,32", "Center": "0,0" }, // from s3c (unused)
+	"zoneicon_s3c_ssz": { "File": "zoneicons.bmp", "Rect": "256,128,32,32", "Center": "0,0" },
+	"zoneicon_s3c_dez": { "File": "zoneicons.bmp", "Rect": "256,160,32,32", "Center": "0,0" },
+	"zoneicon_s3c_ddz":  { "File": "zoneicons.bmp", "Rect": "0,96,32,32", "Center": "0,0" }, // from s3c (unused)
+	
+	"zoneicon_zone":  { "File": "zoneicons.bmp", "Rect": "56,48,40,16", "Center": "0,0" },
+	"zoneicon_sonic": { "File": "zoneicons.bmp", "Rect": "32,64,32,32", "Center": "-4,0" },
+	"zoneicon_knuckles": { "File": "zoneicons.bmp", "Rect": "64,64,32,32", "Center": "-4,0" },
+}

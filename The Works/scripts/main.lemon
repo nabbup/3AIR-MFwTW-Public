@@ -1,0 +1,2980 @@
+include ? // likely to be split into folders eventually
+
+//# address-hook(0x0459b4) end(0x045a64)
+function void fn0459b4() // we can see the cut off of the SSZ intro beam now because of the new fade-in style, so i'm adjusting the start position of the beam
+{
+	base.fn0459b4()
+	if (objA0.position.x.u16 == 0x0100 && u16[A0 + 0x44] == 0x0f78)
+		u16[A0 + 0x44] += 0x28
+}
+
+function void Character.Initialization.shared(u8 character) // i hate the camera being mispositioned if you restarted while the camera lags behind (from a spindash or dropdash usually)
+{
+	base.Character.Initialization.shared(character)
+	if (A0 == 0xffffb000)
+		camera.locktime.player1 = 0
+	else
+		camera.locktime.player2 = 0
+}
+
+#if false // sick of it
+#if GAMEAPP >= 0x22080600	// Check for game build from August 2022 or later
+function bool SHCSplash.shouldShowUpAfterStartup()
+{
+	return true
+}
+#endif
+#endif
+
+function void updateSonicAnimation_shared()
+{
+	if (A1 == 0x012c8e && char.animation.frame > 0x04) // super sonic pushing animation data
+		char.animation.frame = 0
+	base.updateSonicAnimation_shared()
+}
+
+//# address-hook(0x06c31a) end(0x06c32c)
+function void fn06c31a() // MGZ2 main boss fix: certain scenarios can lead to it being considered defeated way too early
+{
+	if (objA0.base_state <= 0x18)
+	{
+		u8[A0 + 0x46] = 0xff
+		objA0.flags2a &= ~0x80
+	}
+	else
+		u8[A0 + 0x46] = 0
+	base.fn06c31a()
+}
+
+//# address-hook(0x01174a) end(0x0117d8)
+//# address-hook(0x014f74) end(0x015000)
+function void Character.CheckForStartRolling()
+{
+	base.Character.CheckForStartRolling()
+	u8 input_state = (char.character == CHARACTER_TAILS) ? control.tails.state : control.player1.state
+	if ((char.bonus_effect & char.bonus.INFINITE_INERTIA) == 0 && (char.flags & char.flag.ON_OBJECT) && abs(char.groundspeed) < 0x100 && char.state != char.state.ROLLING)
+	{
+		if ((input_state & (CONTROL_LEFT | CONTROL_RIGHT)) == 0)	// No left or right pressed
+		{
+			if (input_state & CONTROL_DOWN)
+			{
+				char.state = char.state.COWERING
+				if (char.groundspeed <= -4)
+					char.groundspeed += 4
+				else if (char.groundspeed >= 4)
+					char.groundspeed -= 4
+			}
+			else if (input_state & CONTROL_UP)
+			{
+				char.state = char.state.LOOKING_UP
+				if (char.groundspeed <= -4)
+					char.groundspeed += 4
+				else if (char.groundspeed >= 4)
+					char.groundspeed -= 4
+			}
+		}
+	}
+}
+
+function void Character.updateUprightOnGround()
+{
+	base.Character.updateUprightOnGround()
+	if (char.spindash)
+		char.velocity.x = 0
+}
+
+//# address-hook(0x010294) end(0x010364)
+function void Character.GettingHurt()
+{
+	base.Character.GettingHurt()
+	char.flags &= ~(char.flag.PUSHING | char.flag.ON_OBJECT)
+}
+
+//# address-hook(0x0411d8) end(0x04120a)
+//# translated(0x04121e) end(0x04126c)
+function void fn0411d8()
+{
+	base.fn0411d8()
+	if (u8[A0 + 0x34] & 0x30)
+	{
+		if (objA0.flags2a & object.flag.P1_ON_OBJECT)
+		{
+			A1 = 0xffffb000
+			DamageCharacter()
+			if (u8[A1 + 0x05] >= base_state.HURT)
+				objA0.flags2a &= ~object.flag.P1_ON_OBJECT
+		}
+		if (objA0.flags2a & object.flag.P2_ON_OBJECT)
+		{
+			A1 = 0xffffb04a
+			DamageCharacter()
+			if (u8[A1 + 0x05] >= base_state.HURT)
+				objA0.flags2a &= ~object.flag.P2_ON_OBJECT
+		}
+	}
+}
+
+// set a temp value for code below
+function void Game.endSkippableCutscene()
+{
+	titleintro.buffer = 0x80
+	base.Game.endSkippableCutscene()
+}
+
+// hijacking this input to force it to return false if it's checking for the Y button the frame a cutscene ends
+// mainly for super cancel getting triggered because you held it for too long (which is dumb)
+function u8 Input.buttonPressed(u8 index)
+{
+	if (titleintro.buffer == 0x80)
+	{
+		titleintro.buffer = 0
+		index &= ~(BUTTON_PAD2 | BUTTON_PAD3 | BUTTON_PAD4)
+		if (index == BUTTON_Y)
+			return false
+	}
+	return base.Input.buttonPressed(index)
+}
+
+// remove the base game Data Select background layer rendering because of something in Test Build screwing it up, doesn't hurt to do this globally
+function void DataSelect.drawCustomPlanes()
+{
+	base.DataSelect.drawCustomPlanes()
+	Renderer.enableDefaultPlane(1, false)
+}
+
+// Fix controls in Level Select having dropped inputs
+//# address-hook(0x007e64) end(0x007f1e)
+//# translated(0x007f46) end(0x007f60)
+function void fn007e64()
+{
+	if ((control.pad1.state & (CONTROL_UP | CONTROL_DOWN)) == 0)
+		u16[0xffffff80] = 1
+	base.fn007e64()
+}
+
+//# address-hook(0x06b8c8) end(0x06b8ea)
+function void fn06b8c8() // force hurt state on the HCZ2 outro geysers because of that bug where they can remain standing/walking
+{
+	base.fn06b8c8()
+	A1 = 0xffff0000 + u16[A0 + 0x44]
+	objA1.state = char.state.GOT_HURT
+}
+
+//# address-hook(0x01f914) end(0x01f994)
+function void fn01f914() // reduce how close the player gets to the edge of the tree
+{
+	if ((u8[A1 + 0x2a] & char.flag.ON_OBJECT) == 0)
+		return
+
+	D0 = s32(objA1.groundspeed) << 8
+	u32[A2] += D0
+	if (s32[A2] < 0)
+	{
+		fn01f8b4()
+		return
+	}
+
+	if (u16[A2] >= 0x400)
+	{
+		move_area.left = 0x1300
+		move_area.right = 0x4000
+	}
+
+	D0.u16 = u16[A2] >> 1
+	s16 dx = (s32(lookupSin(D0.u8)) * 0x6c00) >> 16
+	u16 newPosX = objA0.position.x.u16 + dx
+	objA1.velocity.x = s16(newPosX - objA1.position.x.u16) << 8
+	objA1.position.x.u16 = newPosX
+
+	u16 newPosY = objA0.position.y.u16 + 0x90 - (u16[A2] >> 2)
+	objA1.velocity.y = s16(newPosY - objA1.position.y.u16) << 8
+	objA1.position.y.u16 = newPosY
+
+	D0 = (u16[A2] >> 1) / 11
+	objA1.animation.sprite = u8[0x01f99a + D0.u16]		// Player characters' corkscrew vertical running sprites
+	D0 = objA1.animation.sprite
+	SetCharacterSpritePatterns()
+}
+
+// i'll re-enable the blocker element sprite changes later.
+/*
+//# address-hook(0x01ec18) end(0x01ec66)
+function void fn01ec18() // normal
+{
+	base.fn01ec18()
+	objA0.sprite_attributes = (sprite_attribute.PRIORITY | (0x9800 >> 5))
+}
+
+//# address-hook(0x01f3f8) end(0x01f458)
+function void fn01f3f8() // harmful
+{
+	base.fn01f3f8()
+	objA0.sprite_attributes = (sprite_attribute.PRIORITY | (0x9880 >> 5))
+	if (objA0.flags2b & char.bonus.SHIELD_LIGHTNING)
+		objA0.sprite_attributes = (sprite_attribute.PRIORITY | (0x9a80 >> 5))
+	else if (objA0.flags2b & char.bonus.SHIELD_FIRE)
+		objA0.sprite_attributes = (sprite_attribute.PRIORITY | (0x9b00 >> 5))
+}
+
+//# address-hook(0x01f5a0) end(0x01f600)
+function void fn01f5a0() // you die
+{
+	base.fn01f5a0()
+	objA0.sprite_attributes = (sprite_attribute.PRIORITY | (0x9880 >> 5))
+}
+*/
+
+// Prevent a possible bug with the Gumball Machine crank
+//# address-hook(0x060cb8) end(0x060d10)
+function void fn060cb8()
+{
+	fn06126c()
+
+	A1 = 0x060d16
+	fn0858f8()
+	if (D0.u16 == 0)
+	{
+		DrawObject()
+		return
+	}
+
+	base.fn060cb8()
+}
+
+//# address-hook(0x05543a)
+function void fn05543a() // delay setting of 0xffffeec0 to 0, which changes back the tile loading. there's a potential for a one frame bug with the background without this.
+{
+	u16 eec0back = u16[0xffffeec0]
+	base.fn05543a()
+	if (level.scrolling_routine == 0x1c)
+		u16[0xffffeec0] = eec0back
+}
+
+//# address-hook(0x23d24c) end(0x23d2bc)
+function void fn23d24c() // make the clouds always scroll in MGZ
+{
+	u16[0xffffeee0] = 0
+	base.fn23d24c()
+}
+
+//# address-hook(0x01e0a2)
+function void fn01e0a2() // make it so the players are put in the standing state by objects when not pushing anymore, for Tails' tails to not reset
+{
+	base.fn01e0a2()
+	if (objA1.state == char.state.RUNNING && objA1.state.former == char.state.RUNNING2 && objA1.groundspeed == 0 && objA1.velocity.x == 0 && objA1.base_state == base_state.NORMAL && u8[A1 + 0x3c] == 0)
+		objA1.state = char.state.STANDING
+}
+
+// Lower fuse on bomb in Knuckles' AIZ intro
+//# address-hook(0x0638ec) end(0x063910)
+function void fn0638ec()
+{
+	base.fn0638ec()
+	if (objA1.update_address == 0x063846 && (level.framecounter & 0x0f) % 16 == 0)
+		u8[A0 + 0x43]++
+}
+
+// Remove Player 2's ability to move the cup elevator without Player 1
+//# address-hook(0x026b34) end(0x026b44)
+function void fn026b34()
+{
+	if ((u16[A0 + 0x3c] & 0x01) && !(u16[A0 + 0x3c] & 0x0100))
+		return
+	base.fn026b34()
+}
+
+// Remove player control on the cup elevator leading up to Knuckles in LBZ1
+//# address-hook(0x026eda) end(0x02702c)
+function void fn026eda()
+{
+	if (u16[A0 + 0x3a] != u16[A0 + 0x38] && global.zone_act == 0x0600 && u16[A0 + 0x38] == 0x1e0 && objA0.value32 == 0x2f0 && (u8[0xffffb000 + 0x2a] & char.flag.ON_OBJECT) && u8[A2] != 0)
+		D0.u16 = 0
+	base.fn026eda()
+}
+
+//# address-hook(0x08cd30) end(0x08cd4a)
+function void fn08cd30() // change priority for lbz1 eggmobile to be in front of the box thing
+{
+	base.fn08cd30()
+	objA0.sprite_attributes |= sprite_attribute.PRIORITY
+}
+
+//# address-hook(0x067c38) end(0x067c4c)
+function void fn067c38() // change priority for lbz1 egg head to be in front of the box thing
+{
+	base.fn067c38()
+	if (objA1.update_address == 0x08cb66 && objA1.base_state == 0x0e)
+		objA0.sprite_attributes |= sprite_attribute.PRIORITY
+}
+
+global u8 TW_FBZ_MOLE
+
+//# address-hook(0x054e9c) end(0x054f62)
+function void fn054e9c() // load the palette but not during below function for #optimizations...
+{
+	base.fn054e9c()
+	if (!TW_FBZ_MOLE || u32[0xffffee98] == 0)
+		return
+	for (u8 i = 0; i < 0x10; i++)
+	{
+		if (i == 0x0b) // make the dark green index match the black on the blimp
+		{
+			u16[0x8020c0 + i * 2] = 0x0222
+			continue
+		}
+		u16[0x8020c0 + i * 2] = u16[0x0a949c + i * 2]
+	}
+}
+
+// overlay blue version of the MHZ mole onto the blimp that takes you to Flying Battery
+//# address-hook(0x05583e) end(0x0558c0)
+function void fn05583e()
+{
+	base.fn05583e()
+	if (!TW_FBZ_MOLE)
+		return
+	u16 xpos = -s16[0xffffee98] - 0xbac0
+	u16 ypos = camera.position.y.u16 - u16[0xffffee9c] + 0xc0
+	if (global.zone_act != 0x0701) // support for Lego's Original Zone Order (since it uses this in CNZ)
+	{
+		xpos += 0x360
+		ypos -= 0x40
+	}
+	Renderer.drawSprite("mhz_mole_overlay", xpos, ypos, 0xa0, 0x20 | SPRITE_FLAG_PRIO, 0x4000)
+}
+
+//# address-hook(0x05e2c2) end(0x05e322)
+function void fn05e2c2() // don't get rid of the tail object when player jumps
+{
+	u32 cc0a_address = u32[0xffffcc0a]
+	base.fn05e2c2()
+	u32[0xffffcc0a] = cc0a_address
+}
+
+//# address-hook(0x05e334) end(0x05e3ae)
+function void fn05e334() // set player velocities so tail object rotates accordingly
+{
+	u32 a1temp = A1
+	A1 = 0xffffb000
+	objA1.velocity.x = objA0.velocity.x
+	objA1.velocity.y = objA0.velocity.y
+	A1 = a1temp
+	base.fn05e334()
+	if (objA0.sprite_attributes == (sprite_attribute.PALETTE.LINE2 | 0x0347)) // unload the tail object
+		u32[0xffffcc0a] = 0
+}
+
+//# address-hook(0x08ef1c)
+function void Rockn.errorFix()
+{
+	// so, why is this here? sometimes Rockn can call this update address due to it calling its countdown callback, from code in fn0848b6
+	// this is just a bandaid fix, it doesn't NEED to do anything technically so i'm doing a small writeup.
+}
+
+global u8 TW_RING_BONUS_DRAIN
+//# address-hook(0x02ddac) end(0x02ddb4)
+function void LevelResults.UpdateRingBonusDisplay()
+{
+	base.LevelResults.UpdateRingBonusDisplay()
+	if (TW_RING_BONUS_DRAIN)
+		ring_counter = results.ring_bonus/10
+}
+
+global u8 TW_MONKEYDUDE
+
+// Initialize stuff necessary for new Monkey Dude movement
+//# address-hook(0x0871c2) end(0x0871d8)
+function void fn0871c2() // initialization of monkeydude smoothened movement
+{
+	base.fn0871c2()
+	if (!TW_MONKEYDUDE)
+		return
+	if (!objA0.value3b) // my convoluted mess!
+	{
+		objA0.value3b = 1
+		objA0.value3e = 3
+		objA0.value39 = 2
+	}
+	else
+	{
+		objA0.value3e = 8
+		objA0.value39 = 3
+	}
+	objA0.animation.sprite = 0
+	objA0.animation.timer = 8
+}
+
+//# address-hook(0x0875b4) end(0x087636)
+function void fn0875b4()
+{
+	base.fn0875b4()
+	if (objA0.flags38 & 0x01 && objA0.flags38 & 0x08 && _equal())
+		objA0.render_flags |= render_flag.FLIP_X
+}
+
+//# address-hook(0x0871da) end(0x087246)
+function void fn0871da() // actual movement update for smoothened moves
+{
+	if (!TW_MONKEYDUDE)
+	{
+		base.fn0871da()
+		return
+	}
+	Object.AnimationProgressByLocalA1.DistinctTimer()
+	bool goto087218 = false
+	
+	if (objA0.animation.sprite != 2)
+		return
+	--objA0.value39
+	if (objA0.value39 >= 0)
+	{
+		objA0.position.y.u16 += objA0.flags38 & 0x04 ? -1 : 1
+		if (objA0.value39 != 0)
+			return
+	}
+	--objA0.value3e
+	if (objA0.value3e >= 0)
+	{
+		objA0.value39 = 3
+		if (objA0.value3e != 0)
+			return
+	}
+	goto087218 = true
+
+	if (goto087218)
+	{
+		objA0.base_state = 0x02
+		objA0.value39 = objA0.subtype2c
+		objA0.flags38 ^= 0x04
+		objA0.countdown_value = 0x3b
+		u32[A0 + 0x30] = 0x0876b4
+		objA0.animation.sprite = 0
+		objA0.animation.frame = 0
+		objA0.animation.timer = 0
+	}
+}
+
+//# address-hook(0x0116de) end(0x011748)
+//# address-hook(0x014f08) end(0x014f72)
+function void Character.CheckAgainstMoveBorders() // let player move closer to the actual screen border
+{
+	move_area.right += 12
+	move_area.left -= 4
+	base.Character.CheckAgainstMoveBorders()
+	move_area.right -= 12
+	move_area.left += 4
+}
+
+//# address-hook(0x076520) end(0x076544)
+function void fn076520() // fix MHZ2 satellite hitbox due to above change
+{
+	base.fn076520()
+	objA0.collision_attributes = collision.size.28x20 // evil but literally unnoticeable unless you're a demon
+}
+
+//# address-hook(0x07654a) end(0x076602)
+function void fn07654a() // fix a single frame where the satellite is invisible when you hit it
+{
+	base.fn07654a()
+	if (objA0.update_address == 0x08565e)
+	{
+		fn08565e()
+		if (TW_GIBS)
+			objA0.countdown_callback = makeCallable(TW.sharedParticleUpdate)
+		objA0.countdown_value = 0x3f // set the countdown again to remain identical in timing
+	}
+}
+
+//# address-hook(0x031e96) end(0x031f2e)
+function void fn031e96() // fix that thing that happens in CNZ2 if you run fast enough down the barber pole into a fan
+{
+	base.fn031e96()
+	if (debug_mode.state != 0)
+		return
+	u16 dx = objA1.position.x.u16 - objA0.position.x.u16 + objA0.value32
+	u16 dy = objA1.position.y.u16 - objA0.position.y.u16 + u8[0xfffffe84] + u16[A0 + 0x36]
+	if (dx < u16[A0 + 0x34] && dy < u16[A0 + 0x38] && u8[A1 + 0x27] == 1) // char.rotation.x check
+		u8[A1 + 0x2d] = 0x80
+}
+
+global u8 TW_BOSS_POINTS
+//# address-hook(0x085f8a) end(0x085f9e)
+function void AddScoreForBossEnemy_NoHudDirty()
+{
+	base.AddScoreForBossEnemy_NoHudDirty()
+	if (allocDynamicObjectStd() && TW_BOSS_POINTS)
+	{
+		// Spawn floating points display
+		objA1.update_address = addressof(FloatingPoints.Init)
+		objA1.position.x.u16 = objA0.position.x.u16
+		objA1.position.y.u16 = objA0.position.y.u16
+		objA1.animation.sprite = 0x03
+	}
+}
+
+//# address-hook(0x06ec9e) end(0x06ed04)
+function void fn06ec9e() // set countdown value for CNZ2 boss so it doesn't take 3 years to get to the capsule post-defeat
+{
+	base.fn06ec9e()
+	if (objA0.update_address == 0x085668)
+		objA0.countdown_value = 0x3f
+}
+
+//# address-hook(0x0113f6) end(0x011480)
+//# address-hook(0x014c20) end(0x014caa)
+//# address-hook(0x017428) end(0x0174b2)
+function void PressedLeftWhileUprightOnGround()
+{
+	D0.u16 = char.groundspeed
+	if (D0.s16 > 0)
+	{
+		// Pressed left while running right, thus braking
+		D0.u16 -= D4.u16
+		if (D0.s16 < 0)
+			D0.s16 = -0x80
+		char.groundspeed = D0.u16
+
+		// Check for braking state (only when rotated upright and going fast enough)
+		D1.u8 = (char.rotation + 0x20) & 0xc0
+		if (D1.u8 == 0 && D0.s16 >= 0x400)
+		{
+			// 'char.flags2d & 0x80' prevents braking animation when set
+			if ((char.flags2d & 0x80) == 0)
+			{
+				playSound(SFX_BRAKE)
+				char.state = char.state.BRAKING
+				char.flags &= ~char.flag.FACING_LEFT
+
+				// Start braking dust animation if drown countdown is not active
+				if (char.drown_countdown >= 12)
+				{
+					u8[A6 + 0x05] = 0x06		// Base update for braking dust
+					u8[A6 + 0x22] = 0x15		// First frame of dust animation
+				}
+			}
+		}
+		return
+	}
+	base.PressedLeftWhileUprightOnGround()
+}
+
+//# address-hook(0x011482) end(0x011506)
+//# address-hook(0x014cac) end(0x014d30)
+//# address-hook(0x0174b4) end(0x017538)
+function void PressedRightWhileUprightOnGround()
+{
+	D0.u16 = char.groundspeed
+	if (D0.s16 < 0)
+	{
+		// Pressed right while running left, thus braking
+		D0.u16 += D4.u16
+		if (D0.s16 >= 0)
+			D0.s16 = 0x80
+		char.groundspeed = D0.u16
+
+		// Check for braking state (only when rotated upright and going fast enough)
+		D1.u8 = (char.rotation + 0x20) & 0xc0
+		if (D1.u8 == 0 && D0.s16 <= -0x400)
+		{
+			// 'char.flags2d & 0x80' prevents braking animation when set
+			if ((char.flags2d & 0x80) == 0)
+			{
+				playSound(SFX_BRAKE)
+				char.state = char.state.BRAKING
+				char.flags |= char.flag.FACING_LEFT
+
+				// Start braking dust animation if drown countdown is not active
+				if (char.drown_countdown >= 12)
+				{
+					u8[A6 + 0x05] = 0x06		// Base update for braking dust
+					u8[A6 + 0x22] = 0x15		// First frame of dust animation
+				}
+			}
+		}
+		return
+	}
+	base.PressedRightWhileUprightOnGround()
+}
+
+function bool allocDynamicObject(u32 startAddress, s8 remaining)
+{
+	// an attempt to fix the problems with HCZ2's intro that cause softlocks.
+	// something makes the values significantly tighter under certain scenarios, which prevents the camera from moving out.
+	if (objA0.update_address == 0x06a2a0) // the bubbles from the HCZ2 draining
+	{
+		startAddress = 0xffffb2e4
+		remaining = 0x52
+	}
+	if (objA0.update_address == 0x06a872) // camera movers in HCZ2 draining
+	{
+		startAddress = 0xffffb32e
+		remaining = 0x51
+	}
+	return base.allocDynamicObject(startAddress, remaining)
+}
+
+function u32 Game.getSetting(u32 settingId)
+{
+	// weird behavior with super shield abilities would let him dropdash while using shield abilities. i do not like that
+	if (settingId == SETTING_DROPDASH && super.active == 1 && A0 == 0xffffb000 && char.character == CHARACTER_SONIC && base.Game.getSetting(SETTING_SUPER_SONIC_ABILITY) == 1)
+		return 0
+	return base.Game.getSetting(settingId)
+}
+
+//# address-hook(0x0191a4) end(0x019230)
+function void fn0191a4()
+{
+	if (super.active.tails && isMainCharacter(CHARACTER_TAILS))
+	{
+		super.active = super.active.tails
+		base.fn0191a4()
+		super.active = 0
+	}
+	else base.fn0191a4()
+	// incredibly niche bug: the first super spark produced when above the threshold to start the effect is stuck to the player for some reason and it's kinda funny
+	if (u8[A0 + 0x34] == 0x01 && u8[0xffffb000 + 0x2e] == 0)
+		u8[A0 + 0x35] = 1
+}
+
+// i implore you to find a better solution to making the cylinders in LBZ less jank, than using some random object variables as timers of some kind.
+// i didn't try to, because it's gonna probably be optional for the mod anyways.
+//# address-hook(0x02c3e8) end(0x02c516)
+function void fn02c3e8()
+{
+	u8 bit = (1 << D6.u8)
+
+	if ((objA0.flags2a & bit) == 0)
+	{
+		if (u8[A1 + 0x49])
+			u8[A1 + 0x49]--
+		// Character is not on the cylinder
+		D0.u16 = objA1.position.x.u16 - objA0.position.x.u16
+		if (D0.s16 >= s16[A0 + 0x30] && D0.s16 < s16[A0 + 0x32])
+		{
+			D0.u16 = objA1.position.y.u16 - objA0.position.y.u16 + 0x53
+			if (D0.u16 < 0xa6)
+			{
+				if (D0.u16 < 0x53)
+				{
+					if (objA1.velocity.y < 0)
+						return
+				}
+				else
+				{
+					if (objA1.velocity.y > 0x38)
+						return
+				}
+
+				if (u8[A1 + 0x05] < base_state.DIED && debug_mode.state == 0)
+				{
+					if (u8[A1 + 0x49] == 0)
+					{
+						//debugLog("bro please")
+						if (D0.u16 < 0x08)
+						{
+							u8[A2] = 0x81
+						}
+						else if (D0.u16 >= 0x9e)
+						{
+							u8[A2] = 0x01
+						}
+					}
+					//else debugLog("Fix: prevent random shift up/down when moving between cylinder objects")
+
+					LetSonicClimbOnObject()
+
+				#if STANDALONE
+					// Reset vertical velocity
+					//  -> This is only added to prevent bubble shield bounces, which mess up the character animation
+					s16[A1 + 0x1a] = 0
+				#endif
+					u8[A1 + 0x2d] = 0x80		// Set cylinder walking animation
+					
+					//debugLog("Fix: force sprite to be set when moving between cylinder objects")
+					
+					D0.u8 = u8[A2]
+					LookupSinCos()
+					D2 = 0x4000 + (u16(u8[A1 + 0x1e]) << 8)
+					D1.s32 = s32(D1.s16) * D2.s16
+					D1 = (D1 << 16) + (D1 >> 16)
+					D1.u16 += objA0.position.y.u16
+					objA1.position.y.u16 = D1.u16
+
+					D0.u8 = u8[A2] + 0x80
+					u8[A2] += 2
+					if (u8[A1 + 0x49] == 0)
+					{
+						objA1.state.both = char.state.RUNNING2
+						objA1.flags2a &= ~char.flag.ROLLING
+						s16 dy = (u8[A1 + 0x44] - objA1.hitbox_extends.y) // A1 + 0x44 is default hitbox
+						objA1.position.y.u16 -= dy
+						objA1.hitbox_extends.y = u8[A1 + 0x44]
+						objA1.hitbox_extends.x = u8[A1 + 0x45]
+					}
+					u8[A1 + 0x27] = D0.u8		// Set x-rotation of character
+					if (u16[A1 + 0x1c] == 0)
+					{
+						u16[A1 + 0x1c] = 0x01
+					}
+				}
+			}
+		}
+	}
+	else
+	{
+		base.fn02c3e8()
+		if (!u8[A1 + 0x40])
+			u8[A1 + 0x49] = 4
+		else
+			u8[A1 + 0x49] = 0
+	}
+}
+
+//# address-hook(0x012172) end(0x012178)
+//# address-hook(0x01560c) end(0x01569a)
+function void Character.LandingOnGround()
+{
+	if (u8[A0 + 0x49] != 0)
+		return
+	base.Character.LandingOnGround()
+}
+
+//# address-hook(0x01217e) end(0x012230)
+//# address-hook(0x015618)
+//# address-hook(0x017b24) end(0x017bb4)
+function void Character.LandingOnGroundNoSpindash()
+{
+	if (u8[A0 + 0x49] != 0)
+		return
+	base.Character.LandingOnGroundNoSpindash()
+}
+
+// niche fix: a rare AIR bug where being in the corkscrew animation in the air facing left can let you bounce off of monitors at a certain position relative to monitors
+// ...it's weird, but it's real
+//# address-hook(0x00ffd4) end(0x010214)
+function void Character.OnCollisionWithDynamicObject()
+{
+	if ((objA1.collision_attributes & collision_attributes.flags) == collision.flag.ITEM)
+	{
+		if ((objA1.collision_attributes & collision_attributes.size) == collision.size.16x16)
+		{
+			if (char.rotation.x && (char.flags & char.flag.FACING_LEFT))
+			{
+				char.render_flags ^= render_flag.FLIP_Y
+				base.Character.OnCollisionWithDynamicObject()
+				char.render_flags ^= render_flag.FLIP_Y
+				return
+			}
+		}
+	}
+	base.Character.OnCollisionWithDynamicObject()
+}
+
+function void Character.cancelSuperTransformation()
+{
+	bool previouslySuperTails = super.active.tails == 1
+	base.Character.cancelSuperTransformation()
+	if (previouslySuperTails)
+		super.palettefx.state = 3 // normally unused palette FX state, but is able to be utilized since it'd be the same effect as fading out.
+	if (u32[0xffffcce8] != 0)
+	{
+		// reset objA0.shield.animation.sprite.backup to force a refresh of the shield graphic
+		u8[0xffffcce8 + 0x34] = 0xff
+	}
+	if (char.base_state >= base_state.DIED || char.state == char.state.SONIC_HANGON) // just don't run through this extra stuff at all sometimes
+		return
+	char.state.former = char.state
+	if (char.state != char.state.STRAIGHTJUMP && char.state != char.state.KNUX_FLYCLIMB)
+		char.animation.timer = -1
+}
+
+function void UpdatePaletteEffects.SuperForm.blendFlicky(u32 source1, u32 source2, u16 blendFactor, bool underwater)
+{
+	if (super.palettefx.state == 3) // it shouldn't be fading the global blues if the super flickies were never there
+		return
+	base.UpdatePaletteEffects.SuperForm.blendFlicky(source1, source2, blendFactor, underwater)
+}
+
+//# address-hook(0x0104ea) end(0x01050a)
+function void Character.ClearEnemiesOnScreen()
+{
+	// prevent super sonic's dropdash from screen-wiping enemies
+	if (super.active == 1 && camera.locktime.player1 == 0x0c00 && camera.hyper_knux_shake == 0x0114)
+		return
+	base.Character.ClearEnemiesOnScreen()
+}
+
+//# address-hook(0x092c54) end(0x092c86)
+function void DebugMode.ResetSonic()
+{
+	base.DebugMode.ResetSonic()
+	// update animation when restored so their sprite gets set.
+	u32 a0back = A0
+	u32 a1back = A1
+	A1 = A0
+	char.animation.timer = -1
+	if (char.update_address == 0x04b958)
+		char.state = char.state.ROLLING
+	fn04b99e() // used by slot machine character, so it works well for unified player animation update...
+	A0 = a0back
+	A1 = a1back
+	if (objA1.update_address == 0x04b958) // slot machine character
+		return
+	if (u8[A1 + 0x35]) // char.invinc.countdown
+	{
+		u8[A1 + 0x2b] |= char.bonus.INVINCIBLE
+		u32[0xffffcd7c] = addressof(Invincibility.Init)	// Invincibility stars
+		u16[0xffffcd7c + 0x42] = A1.u16
+	}
+	if (super.active || super.active.tails)
+		u8[A1 + 0x2b] |= char.bonus.INVINCIBLE
+}
+
+//# address-hook(0x04b958) end(0x04b978)
+function void fn04b958() // slot machine player
+{
+	if (debug_mode.enabled && (control.pad1.pressed & CONTROL_B) && debug_mode.state == 0 && objA0.base_state != 0x04)
+	{
+		control.pad1.pressed &= ~CONTROL_B
+		debug_mode.state = 0x01
+	}
+	base.fn04b958()
+}
+
+function void TW.newDebugModeFunction()
+{
+	if (debug_mode.state == 0 && A0 == 0xffffb000)
+	{
+		// i think this is just to make it so gravity can be flipped in more states.
+		updateDebugModeInput(char.character == CHARACTER_TAILS)
+		if (debug_mode.state)
+			control.pad1.pressed &= ~CONTROL_ABC
+	}
+}
+
+//# address-hook(0x010a94) end(0x010ae8)
+function void Character.BaseUpdate.Sonic()
+{
+	TW.newDebugModeFunction()
+	base.Character.BaseUpdate.Sonic()
+}
+
+//# address-hook(0x01365c) end(0x0136b8)
+function void Character.BaseUpdate.Tails()
+{
+	TW.newDebugModeFunction()
+	base.Character.BaseUpdate.Tails()
+}
+
+//# address-hook(0x016444) end(0x016498)
+function void Character.BaseUpdate.Knuckles()
+{
+	TW.newDebugModeFunction()
+	base.Character.BaseUpdate.Knuckles()
+}
+
+function void updateSpritePattern(u32 sourceInROM, u16 targetInVRAM, u16 lengthInWords) // prevent certain data from updating on fade out...
+{
+	if (level.restart)
+		return
+	base.updateSpritePattern(sourceInROM, targetInVRAM, lengthInWords)
+}
+
+function void initializeMainGame() // ...and then make it so it doesn't do that for too long so data can start being updated again
+{
+	level.restart = 0
+	base.initializeMainGame()
+}
+
+// fix for DAGE bonus stages when you're supposed to exit them. hopefully.
+function void BonusStage.Exit()
+{
+	bool nonzeroStageType = global.stage_type != 0 // to account for stuff like Act Select or Level Select mods
+	base.BonusStage.Exit()
+	if (System.getGlobalVariableValueByName("bonus_stage.exiting") && nonzeroStageType)
+		System.setGlobalVariableValueByName("unlock_act", 0)
+}
+
+//# address-hook(0x02d856) end(0x02d8dc)
+function void TitleCard.Show() // load graphics in for springs in Gumball bonus stage because they'd be invisible otherwise
+{
+	base.TitleCard.Show()
+	if (global.zone == 0x13 && objA0.countdown_value == 0 && u16[A0 + 0x30] == 0)
+		addPatternLoadingCue(0x08399a)		// Spike and Springs
+}
+
+//# translated(0x0117da) end(0x0118ba)
+//# translated(0x015002) end(0x0150d8)
+//# translated(0x017710) end(0x0177e8)
+function bool Character.CheckStartJump()
+{
+	if (char.flags & char.flag.ROLLING) // fix control locked jump hitbox
+	{
+		u16 ypos = char.position.y.u16
+		char.flags &= ~char.flag.ROLLING
+		bool base = base.Character.CheckStartJump()
+		char.flags |= char.flag.ROLLING
+		if (!base)
+			return false
+		if (!Game.getSetting(SETTING_NO_CONTROL_LOCK))
+			char.flags |= char.flag.CONTROL_LOCK
+		char.position.y.u16 = ypos
+		return base
+	}
+	return base.Character.CheckStartJump()
+	/*
+	// evil ass code for run state when jumping
+	u16 ypos = char.position.y.u16
+	bool base = base.Character.CheckStartJump()
+	if (base)
+	{
+		char.position.y.u16 = ypos
+		char.hitbox_extends.x = char.hitbox.default.x
+		char.hitbox_extends.y = char.hitbox.default.y
+		char.state = char.state.RUNNING
+	}
+	return base
+	*/
+}
+
+//# address-hook(0x01c11e) end(0x01c236)
+function void UpdateCameraPositionY() // making the camera more accurately adjust based on hitbox height
+{
+	if (TW.loweredHitboxStates(A0))
+	{
+		base.UpdateCameraPositionY()
+		return
+	}
+	bool rolling = char.flags & char.flag.ROLLING
+	u8 extends = char.hitbox_extends.y
+	u16 posback = char.position.y.u16
+	char.flags &= ~char.flag.ROLLING
+	
+	if (char.hitbox_extends.y < char.hitbox.default.y && u8[A0 + 0x49] == 0)
+		char.position.y.u16 -= s16(char.hitbox.default.y - char.hitbox_extends.y) * ((global.inv_gravity && !(char.flags & char.flag.IN_AIR)) ? -1 : 1)
+	if (char.state == char.state.KNUX_FLYCLIMB && (char.hitbox_extends.y == 10 || char.hitbox_extends.y == 7))
+		char.position.y.u16 = posback
+	char.hitbox_extends.y = char.hitbox.default.y
+	
+	base.UpdateCameraPositionY()
+	
+	char.position.y.u16 = posback
+	char.hitbox_extends.y = extends
+	if (rolling)
+		char.flags |= char.flag.ROLLING
+}
+
+//# address-hook(0x07b2dc) end(0x07b3a6)
+function void fn07b2dc() // something with the SSZ mecha boss that doesn't get set
+{
+	level.boss_encounter = 1
+	base.fn07b2dc()
+}
+
+//# address-hook(0x07d39e) end(0x07d3b8)
+function void fn07d39e() // something else with the SSZ mecha boss that needs to get set afterward
+{
+	base.fn07d39e()
+	level.boss_encounter = 0
+}
+
+//# address-hook(0x02d47e) end(0x02d5c0)
+function void fn02d47e() // fix
+{
+	if (u16[A0 + 0x36] == 0) // standard timer for the checkpoint star
+	{
+		u16[A0 + 0x36] = 1
+		objA0.animation.frame = -5
+		return
+	}
+	base.fn02d47e()
+}
+
+//# address-hook(0x02d028) end(0x02d0f6)
+function void fn02d028()
+{
+	u32 address = 0
+	u32 a1back = A1
+	if (allocDynamicObjectStd())
+		address = A1
+	A1 = a1back
+	base.fn02d028()
+	if (objA0.base_state == 0x04)
+	{
+		u32 a0back = A0
+		a1back = A1
+		A0 = address
+		A1 = a0back
+		objA0.position.x.u16 = objA1.position.x.u16
+		objA0.position.y.u16 = objA1.position.y.u16 - 0x20
+		DrawObject()
+		A0 = a0back
+		A1 = a1back
+	}
+}
+
+//# address-hook(0x01b662) end(0x01b662)
+function void fn01b662()
+{
+	if (objA0.update_address == 0x02cfa8)
+	{
+		AddAsDynamicObject()
+		DrawObject()
+		return
+	}
+	base.fn01b662()
+}
+
+global u8 TW_INPUTFIX
+// controller inputs get initialized based on player inputs in waitForNextFrame in 3AIR. weird.
+function void waitForNextFrame()
+{
+	base.waitForNextFrame()
+	if (global.game_mode == 0x38) // base game thing where the comp main menu fucks up with P2 inputs for some reason
+	{
+		control.pad1 |= control.pad2 // actually, pass pad2's inputs to pad1 to keep the original behavior intact.
+		control.pad2 = 0
+	}
+	if (!TW_INPUTFIX)
+		return
+	TW.handleIllegalInputs(addressof(control.pad1), 0)
+	TW.handleIllegalInputs(addressof(control.pad2), 1)
+}
+
+global u8 TW.previousInputs[2]
+global u8 TW.lastHorizontal[2]
+global u8 TW.lastVertical[2]
+
+function void TW.handleIllegalInputs(u32 controlstate, u8 player)
+{
+    u8 raw = u8[controlstate]
+	u8 notdpad = raw & ~CONTROL_DPAD
+    u8 newInputs = raw & ~TW.previousInputs[player]
+	
+    TW.lastHorizontal[player] = resolveAxis(raw, newInputs, CONTROL_LEFT, CONTROL_RIGHT, TW.lastHorizontal[player])
+    TW.lastVertical[player] = resolveAxis(raw, newInputs, CONTROL_UP, CONTROL_DOWN, TW.lastVertical[player])
+
+    // rebuild input
+	u8 state = notdpad
+    state |= TW.lastHorizontal[player]
+    state |= TW.lastVertical[player]
+
+    u8[controlstate] = state
+    u8[controlstate+1] = state & ~TW.previousInputs[player]
+
+    TW.previousInputs[player] = raw
+}
+
+function u8 resolveAxis(u8 raw, u8 newInputs, u8 a, u8 b, u8 last)
+{
+	u8 A = raw & a
+	u8 B = raw & b
+	
+	if (A && !B)
+		return a
+	if (B && !A)
+		return b
+	
+	if (A && B)
+	{
+		u8 newA = newInputs & a
+		u8 newB = newInputs & b
+		
+		if (newA && !newB)
+			return a
+		if (newB && !newA)
+			return b
+
+		if (newA && newB)
+			return 0
+		return last
+	}
+
+	return 0
+}
+
+//# address-hook(0x04c026) end(0x04c0a8)
+function void fn04c026()
+{
+	if (debug_mode.state != 0)
+		return
+	base.fn04c026()
+}
+
+//# address-hook(0x092c88) end(0x092ca8)
+function void DebugMode.OnSelectionChanged()
+{
+	base.DebugMode.OnSelectionChanged()
+	if (char.mapping_offset == 0x20184e5c || char.mapping_offset == 0x00184e8a) // DEZ badniks
+	{
+		//debugLog("yeah")
+		char.sprite_attributes |= sprite_attribute.PALETTE.LINE1
+	}
+}
+
+//# address-hook(0x092a20) end(0x092aaa)
+function void DebugMode.Enter()
+{
+	base.DebugMode.Enter()
+	if (global.zone == 0x15)
+	{
+		UpdateCamera()
+		u32[0xffffeec0] = 0
+		slotmachine.rotation.full = 0
+	}
+	if (char.base_state == base_state.DROWNED)
+		player1.camera_lock = 0
+	char.base_state = base_state.NORMAL
+}
+
+function void fn0071e4()
+{
+	base.fn0071e4()
+	if ((u8[A1 + 0x20] == char.state.GOT_HURT_PANIC || u8[A1 + 0x20] == char.state.FALLING_PANIC))
+		u8[A1 + 0x2b] |= char.bonus.INFINITE_INERTIA
+}
+
+global u8 TW_ADDENDUM_FLIGHT
+global u8 TW_FLIGHT_DESCENT
+global u8 TW_FLIGHT_USES_ASSIST
+
+function bool UpdateTailsFlight_innerA() // standard flight
+{
+	bool validStates = char.state >= char.state.TAILS_FLYDOWN && char.state <= char.state.TAILS_SWIMTIRED
+	if (!validStates)
+		return base.UpdateTailsFlight_innerA()
+	bool canAscend = (char.velocity.y >= -0x100 && tails.flight_countdown > 0 && ((char.flags & char.flag.UNDERWATER) == 0 || !tails.carrying))
+	bool actuallyHeldABC = control.tails.state & CONTROL_ABC
+	bool s3flight = TW_FLIGHT_USES_ASSIST && (Game.getSetting(SETTING_TAILS_ASSIST_MODE) == 1)
+	if (tails.ai_routine == 0x1c || tails.ai_routine == 0x1e)
+		s3flight |= TW_FLIGHT_USES_ASSIST && (Game.getSetting(SETTING_TAILS_ASSIST_MODE) == 0)
+	bool addendumHolding = control.tails.state & CONTROL_ABC && !s3flight && TW_ADDENDUM_FLIGHT
+	if ((control.tails.state & CONTROL_DOWN) && TW_FLIGHT_DESCENT)
+	{
+		char.double_jump_state = 1
+		char.velocity.y += (char.flags & char.flag.UNDERWATER) ? 0x08 : 0x10
+	}
+	else if (addendumHolding && canAscend && char.velocity.y >= -0xf8)
+		char.double_jump_state = 2
+	if (!((control.tails.state & CONTROL_DOWN) && (control.tails.pressed & CONTROL_ABC)) && TW_FLIGHT_DESCENT)
+		control.tails.state &= ~CONTROL_ABC
+	if (tails.ai_routine == 0x06 && char.double_jump_state > 1) // if tails starts flying back up in this AI routine he needs to be moved off of it
+		tails.ai_routine = 0x30
+	if ((Game.getSetting(SETTING_TAILS_ASSIST_MODE) == 3 || (Game.getSetting(SETTING_TAILS_ASSIST_MODE) == 0 && tails.ai_routine != 0x1c && tails.ai_routine != 0x1e)) && TW_FLIGHT_USES_ASSIST)
+	{
+		// For Mania style (or disabled Tails Assist), do not allow button pressing [up] to ascend. weird that 3AIR doesn't account for this for normal Tails flight.
+		control.tails.state &= ~CONTROL_UP
+	}
+	else if (s3flight && (control.tails.pressed & CONTROL_ABC))
+	{
+		if (!(tails.ai_routine == 0x30 && (control.player1.state & CONTROL_UP)) && tails.ai_routine != 0x10 && tails.ai_routine != 0x16 && tails.ai_routine != 0x18 && tails.ai_routine != 0x1c)
+			control.tails.pressed &= ~CONTROL_ABC
+	}
+	bool base = base.UpdateTailsFlight_innerA()
+	// what's the point of this? sometimes Tails gets flung around when cancelling flight. it's easier to just edit the control state
+	if !(char.state >= char.state.TAILS_FLYDOWN && char.state <= char.state.TAILS_SWIMTIRED)
+		control.tails.state &= ~(CONTROL_LEFT | CONTROL_RIGHT)
+	if (actuallyHeldABC)
+		control.tails.state |= CONTROL_ABC
+	return base
+}
+
+function bool updateTailsAssist() // tails assist
+{
+	bool base = base.updateTailsAssist()
+	bool validStates = char.state >= char.state.TAILS_FLYDOWN && char.state <= char.state.TAILS_SWIMTIRED
+	if (!validStates)
+		return base
+	if (tails.control_counter == 0 && tails.ai_routine == 0x30)
+	{
+		if (control.player1.state & CONTROL_DOWN && TW_FLIGHT_DESCENT)
+		{
+			// i don't want it to actually register control.tails' CONTROL_DOWN because of the flight cancel. makes it feel weird jumping off tails
+			char.double_jump_state = 1
+			char.velocity.y += (char.flags & char.flag.UNDERWATER) ? 0x08 : 0x10
+		}
+		else if ((control.player1.state & CONTROL_ABC) && Game.getSetting(SETTING_TAILS_ASSIST_MODE) > 1 && TW_ADDENDUM_FLIGHT)
+			control.tails |= 0x7070
+		else if ((control.player1.pressed & CONTROL_ABC) && Game.getSetting(SETTING_TAILS_ASSIST_MODE) == 1)
+			control.tails &= ~0x7070
+	}
+	return base
+}
+
+//# address-hook(0x01414c) end(0x0141ee)
+function void fn01414c() // tails assist in MGZ boss
+{
+	if (Game.getSetting(SETTING_TAILS_ASSIST_MODE) == 3 && TW_FLIGHT_USES_ASSIST) // mania
+		control.pad1.state &= ~CONTROL_UP
+	base.fn01414c()
+	bool s3flight = TW_FLIGHT_USES_ASSIST && (Game.getSetting(SETTING_TAILS_ASSIST_MODE) <= 1)
+	if (s3flight)
+	{
+		if (control.pad1.state & CONTROL_ABC) && tails.up_press_timer != 0
+			control.tails &= ~0x7070		// CONTROL_ABC, CONTROL_ABC
+		return
+	}
+	else if (TW_ADDENDUM_FLIGHT && Game.getSetting(SETTING_TAILS_ASSIST_MODE) > 1 && tails.carrying)
+		control.tails |= (control.pad1.state & CONTROL_ABC)
+}
+
+//# address-hook(0x031704) end(0x03174e)
+function void fn031704()
+{
+	base.fn031704()
+	objA0.subtype2c &= ~0x80
+}
+
+global u8 TW_BALLOON_POINTS
+//# address-hook(0x0317ae) end(0x03181c)
+function void fn0317ae()
+{
+	s8 a02cback = s8[A0 + 0x2c]
+	if (level.water_present && objA0.position.y.u16 >= water.height.current)
+		s8[A0 + 0x2c] = -1
+	if (u8[A0 + 0x34] == 0 && TW_BALLOON_POINTS)
+	{
+		addScore(1)
+		if (allocDynamicObjectStd())
+		{
+			// Spawn floating points display
+			objA1.update_address = addressof(FloatingPoints.Init)
+			objA1.position.x.u16 = objA0.position.x.u16
+			objA1.position.y.u16 = objA0.position.y.u16
+			objA1.animation.sprite = 4
+		}
+	}
+	base.fn0317ae()
+	s8[A0 + 0x2c] = a02cback
+}
+
+// Changing sprite priority on AIZ flame
+//# address-hook(0x02bf5a) end(0x02bf66)
+function void GenericObject.Update()
+{
+	if (objA0.sprite_attributes == (sprite_attribute.PALETTE.LINE3 | 0x02e9) && objA0.mapping_offset == 0x02bfda)
+	{
+		A1 = 0x02bf6c + objA0.subtype2c * 6
+		objA0.sprite_priority = u16[A1+2] + 0x80
+	}
+	base.GenericObject.Update()
+}
+
+/*
+//# address-hook(0x01174a) end(0x0117d8)
+//# address-hook(0x014f74) end(0x015000)
+function void Character.CheckForStartRolling()
+{
+	u8 input = A0 == 0xffffb000 ? control.player1.pressed : control.player2.pressed
+	if (abs(char.groundspeed) >= 0x100 && (input & CONTROL_DOWN))
+	{
+		u8 p1back = control.player1.state
+		u8 tailsback = control.tails.state
+		control.player1.state &= ~(CONTROL_LEFT | CONTROL_RIGHT)
+		control.tails.state &= ~(CONTROL_LEFT | CONTROL_RIGHT)
+		base.Character.CheckForStartRolling()
+		control.player1.state = p1back
+		control.tails.state = tailsback
+		return
+	}
+	base.Character.CheckForStartRolling()
+}
+*/
+
+// fix for balls freezing in HCZ1, part 1 (keeping the balls moving)
+//# address-hook(0x069ea0) end(0x069ecc)
+function void fn069ea0()
+{
+	base.fn069ea0()
+	u8[0xffffeee8] = 0 // unfreezes balls
+}
+
+// fix HCZ1 boss loading in explosion graphics at the last checkpoint in 4:3 when the titlecard is visible
+//# translated(0x085c36) end(0x085c7c)
+function bool InitBoss(u32 returnAddress)
+{
+	if (A1 == 0x069ed2 && returnAddress == 0x069eaa && u16[0x069ed6] == 0x3500) // HCZ1 boss... this kinda sucks but whatever
+		u16[0x069ed6] = 0x3512
+	return base.InitBoss(returnAddress)
+}
+
+// this is a more obtuse fix for extended camera because i forget people use that
+function void requestLoadingPatterns(u8 index)
+{
+	if (objA0.update_address == 0x069eda && index == 0x5b && u16[A0 + 0x44] != 0x8400)
+		return
+	base.requestLoadingPatterns(index)
+}
+
+global u8 TW_FLAMEBREATH_EXIT // 0 : S3 (no hover and immediate exit) 1 : hybrid (hover and immediate exit) 2 : origins (hover and accelerating exit)
+//# address-hook(0x068646) end(0x06868e)
+function void fn068646()
+{
+	u8 prev = u8[A0 + 0x28]
+	base.fn068646()
+	u8[A0 + 0x28] = prev
+	if (TW_FLAMEBREATH_EXIT) // the ones that bounce
+	{
+		objA0.velocity.y = 0x50
+		objA0.position.y.u16++ // nitpicking
+	}
+	if (TW_FLAMEBREATH_EXIT == 2) // set up acceleration
+		objA0.velocity.x = 0
+}
+
+//# address-hook(0x068690) end(0x0686b8)
+function void fn068690()
+{
+	if (TW_FLAMEBREATH_EXIT) // bouncing
+		fn0847e6()
+	if (TW_FLAMEBREATH_EXIT == 2) // accelerating
+		objA0.velocity.x = min(objA0.velocity.x+0x80, 0x400)
+	base.fn068690()
+	if (objA0.countdown_value < 0)
+		return
+	AddAsDynamicObject() // boss wouldn't register in object collisions when leaving the scene in vanilla without it
+	Boss.AIZ1.RegularUpdate() // handler for "stunned" state with flashing
+}
+
+// fix for balls freezing in HCZ1, part 2 (reloading boss graphics)
+//# address-hook(0x069eda) end(0x069f5e)
+function void fn069eda()
+{
+	base.fn069eda()
+	if (camera.position.y.u16 >= 0x0410 && u8[0xffffeee8] != 0xff)
+	{
+		u16[A0 + 0x44] = 0x8400 // random value so i can compare to this
+		u8[0xffffeee8] = 0xff // freezes balls again
+		requestLoadingPatterns(0x5b)		// Boss sprites
+	}
+}
+
+// Make HCZ water pushing geyser things use "panic" sprites instead of "hurt" sprites
+//# address-hook(0x030338) end(0x0303e8)
+function void fn030338()
+{
+	base.fn030338()
+	if (u8[0xffffb000 + 0x20] == char.state.GOT_HURT)
+		u8[0xffffb000 + 0x20] = char.state.FALLING_PANIC
+	else if (u8[0xffffb04a + 0x20] == char.state.GOT_HURT)
+		u8[0xffffb04a + 0x20] = char.state.FALLING_PANIC
+}
+
+// Make HCZ water pushing geyser things use "panic" sprites instead of "hurt" sprites (part 2)
+function void fn006f90()
+{
+	base.fn006f90()
+	if (objA1.state == char.state.GOT_HURT && u8[A1 + 0x05] != base_state.HURT)
+		objA1.state = char.state.FALLING_PANIC
+}
+
+// Let the players breathe while in that small tube section before they get launched in HCZ1
+//# address-hook(0x0302e6) end(0x030332)
+function void fn0302e6()
+{
+	base.fn0302e6()
+	u8[0xffffb000 + 0x2a] &= ~char.flag.UNDERWATER
+	u8[0xffffb04a + 0x2a] &= ~char.flag.UNDERWATER
+}
+
+function bool NotUsingOriginsKnucklesSprites()
+{
+	return System.getGlobalVariableValueByName("dsmg.extra_frames") == 0 && !Mods.isModActive("vee-origins-animations")
+}
+
+//# address-hook(0x074952) end(0x0749a8)
+function void fn074952()
+{
+	if (NotUsingOriginsKnucklesSprites())
+		objA0.animation.frame = 1
+	base.fn074952()
+}
+
+//# address-hook(0x07490a) end(0x074950)
+function void fn07490a()
+{
+	base.fn07490a()
+	if (NotUsingOriginsKnucklesSprites() && u8[0xffffb02e] == (control_flag.DISABLE_INTERACTION | control_flag.DISABLE_ANIMATION | control_flag.DISABLE_UPDATE))
+	{
+		A1 = 0xffffb000
+		objA1.animation.sprite = 0x8d
+		UpdatePlayer1SpritePatterns()
+	}
+}
+
+//# address-hook(0x051caa) end(0x051d16)
+function void fn051caa()
+{
+	u16 backup = level.vertical_wrap
+	u16 cameraback = camera.position.y.u16
+	base.fn051caa()
+	if (level.vertical_wrap == 0x01c0 && backup != level.vertical_wrap) // move up afterimages in CNZ1 Knuckles route
+	{
+		if (cameraback >= 0x054c)
+		{
+			for (u16 i = 0; i < 0x100; i += 4)
+			{
+				A1 = 0xffffe500 + i
+				//u16[A1]	-= D0.u16
+				u16[A1+2] -= 0x0700
+			}
+		}
+		knuckles.preventclimbing &= ~0x80 // might do a toggle for this later if i add extra code for it
+	}
+}
+
+//# address-hook(0x04f40c) end(0x04f422)
+function void Level.UpdateHyperKnucklesScreenShake() // fix screen shake showing bad tiles in CNZ1 miniboss as Hyper Knuckles
+{
+	u16 prevshake = camera.hyper_knux_shake
+	base.Level.UpdateHyperKnucklesScreenShake()
+	if (level.scrolling_routine >= 0x04 && global.zone_act == 0x0300 && prevshake && prevshake < 0x0100)
+		camera.foreground.x.u16 = clamp(camera.foreground.x.u16, 0x31e0, 0x3210)
+}
+
+//# address-hook(0x016890) end(0x016c78)
+//# translated(0x016f6c) end(0x016fa6)
+function void UpdateKnucklesGlideCollision() // move Knuckles around during CNZ1 miniboss because the walls are moving up.
+{
+	base.UpdateKnucklesGlideCollision()
+	if (level.scrolling_routine >= 0x04 && level.scrolling_routine < 0x10 && char.double_jump_state == 4 && global.zone_act == 0x0300) // climbing
+	{
+		u8 val = (u32[0xffffeede] >> 12)*2
+		s16 minY = level.vertical_wrap + 0x10
+		if (s16(char.position.y.u16) > minY)
+			char.velocity.y -= val
+	}
+}
+
+// Fix for Knuckles not being taken out of gliding/landing state while bouncing off of triangle bumper things
+// Also fix that Tails flying in is able to """bounce""" off of the triangle bumper things.
+//# address-hook(0x0329b8) end(0x032a72)
+function void fn0329b8()
+{
+	if (A1 == 0xffffb04a && tails.ai_routine == 0x04)
+		return
+	D0.u16 = objA1.position.x.u16 - objA0.position.x.u16 + u16[A0 + 0x34]
+	D1.u16 = objA1.position.y.u16 - objA0.position.y.u16 + 0x14
+	if (D0.u16 < objA0.value32 && D1.u16 < 0x28 && u8[A1 + 0x05] < base_state.HURT)
+		u8[A1 + 0x2f] = 0 // char.double_jump_state
+	base.fn0329b8()
+}
+
+// Fix for upward teleporter things not taking Knuckles out of his gliding state (looks dumb)
+//# address-hook(0x032010) end(0x0320e0)
+function void fn032010()
+{
+	base.fn032010()
+	if (objA1.state == char.state.LIFTED)
+		u8[A1 + 0x2f] = 0 // char.double_jump_state
+}
+
+// Fix for Knuckles going through left facing boost tunnel things while gliding. I don't know why they make him launch in the opposite direction.
+//# address-hook(0x031f62) end(0x031ff2)
+function void fn031f62()
+{
+	s16 groundspeed_backup = objA1.groundspeed
+	base.fn031f62()
+	if (u8[A1 + 0x2f] == 0 || (objA0.flags2a & 0x01) != 0)
+		return
+	objA1.groundspeed = groundspeed_backup
+	s16 relativePosition = objA1.position.x.u16 - objA0.position.x.u16
+	if (relativePosition < -0x10)
+		return
+	D0.u16 = objA1.position.x.u16 - objA0.position.x.u16
+
+	D0.u16 += 0x50
+	D1.u16 = objA1.position.y.u16 - objA0.position.y.u16 + 0x20
+	if (D0.u16 < 0xa0 && D1.s16 >= 0 && D1.u16 < 0x40)
+	{
+		if (u8[A1 + 0x05] < base_state.HURT && u8[A1 + 0x2e] == 0)
+		{
+			D0.u16 -= 0x50
+			if (D0.s16 < 0)
+			{
+				playSound(0x74)
+				objA1.groundspeed = 0x1000
+				objA1.velocity.x = objA1.groundspeed
+			}
+		}
+	}
+}
+
+//# address-hook(0x0147b8) end(0x014820)
+function void Character.UpdateTailsUprightInAir() // fix jittery Tails grabbing when playing as one character normally
+{
+	base.Character.UpdateTailsUprightInAir()
+	if (char.double_jump_state != 0 && getNumPlayers() == 1 && A0 != 0xffffb000 && tails.ai_routine != 0x10)
+	{
+		A2 = 0xfffff73e
+		A1 = 0xffffb000
+		D0.u16 = control.pad1
+		Tails.UpdateCarrySonic()
+	}
+}
+
+//# address-hook(0x0143ba) end(0x014520)
+function void Tails.UpdateCarrySonic() // CNZ/MHZ intros need this to fix that stupid running animation showing up for no reason
+{
+	base.Tails.UpdateCarrySonic()
+	if (u8[A2])
+		objA1.state.former = char.state.RUNNING2
+}
+
+function void releaseSuperPeelout()
+{
+	base.releaseSuperPeelout()
+	char.velocity.x = char.groundspeed
+}
+
+function void releaseSpindash()
+{
+	base.releaseSpindash()
+	char.velocity.x = char.groundspeed
+}
+
+function void releaseDropDash()
+{
+	base.releaseDropDash()
+	if (TW_ENHANCED_DROPDASH)
+		char.velocity.x = char.groundspeed
+}
+
+// Fix an issue where a small chunk of background is briefly visible while platform is falling offscreen in LBZ2
+function void writePlanePatterns(u32 sourceAddress)
+{
+	base.writePlanePatterns(sourceAddress)
+	if (u16[0xffffeec6] != 0 && global.zone_act.apparent == 0x0601 && level.scrolling_routine == 0x14)
+		VDP.Util.clearPatternRectInVRAM(0xc000, 0xd000, 0x80, 0x40, 0x60)
+}
+
+// Let LBZ2 background update still after platform starts falling offscreen, by editing one of the update functions in the level
+//# address-hook(0x0545c4) end(0x0545d8)
+function void fn0545c4()
+{
+	fn0545da()
+	camera.position.x.u16 = 0x4390 - getScreenExtend()
+	if (u16[0xffffeec6] != 0)
+	{
+		player1.camera_lock = 0xff
+		camera.position.y.u16 -= 2
+		camera.foreground.y.u16 = camera.position.y.u16
+		s32[0xffffee9c] = -0x036000
+		// Remove garbage values for plane A that would be visible on the upper left otherwise
+		// -> Unfortunately, new patterns can get loaded afterwards in the same frame (in "writeplanePatterns")
+		//VDP.Util.clearPatternRectInVRAM(0xc000, 0xd000, 0x80, 0x40, 0x60) // useless?
+		fillPlaneA_Default(camera.position.x.u16, camera.position.y.u16, getScreenWidth(), 8) // prevent platform being seen at the top of the screen
+		// push death egg and debris back up because it makes sense with the perspective
+		A1 = 0xffffb000
+		for (; A1 < 0xffffcf82; A1 += 0x4a)
+		{
+			if (objA1.update_address != 0x072f40 && objA1.update_address != 0x072ef8 && objA1.update_address != 0x072f7a && objA1.update_address != 0x072fd8)
+				continue
+			objA1.position.y.u16 -= 2
+		}
+	}
+}
+
+// make look up match standing/crouching animation data for Tails' Tails
+//# address-hook(0x0160d2)
+function void TailsTails.Update()
+{
+	// TODO: individual toggles for looking up and balancing
+	u32 character = 0xffff0000 + u16[A0 + 0x30]
+	#if EXTRA_CHARACTER_FRAMEWORK_ACTIVE
+	if (getECFCharBufferName(character))
+	{
+		base.TailsTails.Update()
+		return
+	}
+	#endif
+	if (u8[character + 0x29] > 4) // misc.player
+	{
+		base.TailsTails.Update()
+		return
+	}
+	u8 state = u8[character + 0x20]
+	u16 xpos = u16[character + 0x10]
+	u16 ypos = u16[character + 0x14]
+	if (state == char.state.LOOKING_UP)
+		u8[character + 0x20] = char.state.STANDING
+	else if (state == char.state.BALANCING1 || state == char.state.BALANCING2)
+	{
+		u16 offsets = TW.tailsLedgeTailPositions(state)
+		s8 px = (offsets & 0xff)
+		s8 py = (offsets >> 8) & 0xff
+		if (u8[character + 0x04] & render_flag.FLIP_X)
+			px *= -1
+		if (global.inv_gravity)
+			py *= -1
+		u16[character + 0x10] += px
+		u16[character + 0x14] += py
+		u8[character + 0x20] = 4 // same as pushing in base S3K, but i don't know what state 4 is
+	}
+	base.TailsTails.Update()
+	u8[character + 0x20] = state
+	// TODO: proper stuff for dontrenderit
+	//	if (dontrenderit)
+	//	objA0.animation.sprite = 0
+	u16[character + 0x10] = xpos
+	u16[character + 0x14] = ypos
+}
+
+function u16 TW.tailsLedgeTailPositions(u8 state)
+{
+	// 0000
+	// first two bits : py
+	// second two bits : px
+	// going above 0x80 for either one treats the bit as negative
+	// examples : 0204 for two pixels down and 4 pixels right, feff for two pixels up and one pixel left
+	// flipping is handled by The Works
+	return base.TW.tailsLedgeTailPositions(state)
+}
+
+//# address-hook(0x07a496) end(0x07a4ca)
+function void fn07a496()
+{
+	if (s8[A0 + 0x3c] == -0x41 && s8[A0 + 0x3a] < 0)
+	{
+		base.fn07a496()
+		s8[A0 + 0x3c] += s8[A0 + 0x3a]
+		return
+	}
+	base.fn07a496()
+}
+
+//# address-hook(0x07a568) end(0x07a59a)
+function void fn07a568()
+{
+	base.fn07a568()
+	if (u8[A1 + 0x38] & 0x40)
+		objA0.render_flags &= ~render_flag.VISIBLE
+}
+
+global u8 TW_FADEIN_STYLE
+
+global u8 TW_elapsedFade
+//# address-hook(0x003b14) end(0x003b52)
+function void FadeInPalette()
+{
+	TW_elapsedFade++
+	base.FadeInPalette()
+	if (TW_elapsedFade == 0x16)
+		TW_elapsedFade = 0
+}
+
+//# address-hook(0x003b14) end(0x003b52)
+function void AmyMISC.FadeInPalette() // yeah
+{
+	TW_elapsedFade++
+	base.AmyMISC.FadeInPalette()
+	if (TW_elapsedFade == 0x16)
+		TW_elapsedFade = 0
+}
+
+//# address-hook(0x003c04) end(0x003c30)
+function void FadeOutPalette()
+{
+	TW_elapsedFade = 0
+	base.FadeOutPalette()
+}
+
+function void TW_newFadeInColor()
+{
+	// based on engine code from Sonic Forever. may be optimized at a later date
+	u16 color = u16[A0]
+	u16 target = u16[A1]
+	
+	if (color != target)
+	{
+		u16 workingFade = u8(-TW_elapsedFade + 21)
+		
+		u8 R = (target & 0x000f) >> 1
+		u8 G = (target & 0x00f0) >> 5
+		u8 B = (target & 0x0f00) >> 9
+		
+		if (target & 0x8000)
+		{
+			// accounting for extended colors
+			R = target & 0x001f
+			G = (target & 0x03e0) >> 5
+			B = (target & 0x7c00) >> 10
+			workingFade *= 4
+		}
+		
+		if (workingFade > 0) // red
+		{
+			if (R >= workingFade)
+			{
+				R -= workingFade
+				workingFade = 0
+			}
+			else
+			{
+				workingFade -= R
+				R = 0
+			}
+		}
+		if (workingFade > 0) // green
+		{
+			if (G >= workingFade)
+			{
+				G -= workingFade
+				workingFade = 0
+			}
+			else
+			{
+				workingFade -= G
+				G = 0
+			}
+		}
+		if (workingFade > 0) // blue
+		{
+			if (B >= workingFade)
+			{
+				B -= workingFade
+				workingFade = 0
+			}
+			else
+			{
+				workingFade -= B
+				B = 0
+			}
+		}
+		color = (R << 1) | (G << 5) | (B << 9)
+		if (target & 0x8000)
+			color = 0x8000 | R | (G << 5) | (B << 10)
+	}
+	u16[A0] = color
+	
+	A0 += 2
+	A1 += 2
+}
+
+//# address-hook(0x003b54) end(0x003b7e)
+function void FadeInColor()
+{
+	if (TW_FADEIN_STYLE == 1)
+	{
+		TW_newFadeInColor()
+		return
+	}
+	
+	if (!TW_FADEIN_STYLE || (palette_fade.range == 0x401f && level.display_routine != 0)) // SOZ1 -> SOZ2 transition fadein
+	{
+		base.FadeInColor()
+		return
+	}
+	// process globalComponentTint for a second
+	if (globalComponentTintColorB < 0xff)
+		globalComponentTintColorB = min(globalComponentTintColorB + 0x25, 0xff)
+	else if (globalComponentTintColorG < 0xff)
+		globalComponentTintColorG = min(globalComponentTintColorG + 0x25, 0xff)
+	else if (globalComponentTintColorR < 0xff)
+		globalComponentTintColorR = min(globalComponentTintColorR + 0x25, 0xff)
+	u16 color = u16[A0]
+	u16 target = u16[A1]
+	if (color != target)
+	{
+		u32 unpacked = applyGlobalComponentTint_BGR32(unpackColor(target))
+		if (target & 0x8000)
+			u16[A0] = packColorExt(unpacked)
+		else
+			u16[A0] = makeNormalPackedColor(packColorExt(unpacked))
+	}
+	A0 += 2
+	A1 += 2
+	// undo it
+	if (globalComponentTintColorR > 0)
+		globalComponentTintColorR = max(globalComponentTintColorR - 0x25, 0)
+	else if (globalComponentTintColorG > 0)
+		globalComponentTintColorG = max(globalComponentTintColorG - 0x25, 0)
+	else if (globalComponentTintColorB > 0)
+		globalComponentTintColorB = max(globalComponentTintColorB - 0x25, 0)
+}
+
+function bool Standalone.onDrawVdpSprite(s16 px, s16 py, u8 size, u16 index, u16 renderQueue)
+{
+	// Monkey Dude's tail
+	if ((index == 0xA556 || index == 0xAD56) && objA0.update_address == 0x08715a && TW_MONKEYDUDE)
+	{
+		if (objA0.base_state != 0x04 || objA0.animation.sprite == 2)
+			objA0.value26 = max(s16(objA0.value26 - 1), 0)
+		else
+			objA0.value26 = min(objA0.value26 + 1, 8)
+		
+		s16 posy = py
+		if (objA0.base_state == 0x04)
+		{
+			posy += s16(objA0.value26 * (objA0.flags38 & 0x04 ? -1 : 1))
+			if (objA0.animation.sprite == 2)
+				posy -= 8
+		}
+		
+		Renderer.drawVdpSprite(px, posy, size, index, renderQueue)
+		return true
+	}
+	if (objA0.mapping_offset == 0x08f086)
+	{
+		if (objA0.animation.sprite == 0x02)
+			px += 1 * (objA0.render_flags & render_flag.FLIP_X ? 1 : -1)
+		Renderer.drawVdpSprite(px, py, size, index, renderQueue)
+		return true
+	}
+	/*
+	if (objA0.update_address == 0x080e02 && objA0.mapping_offset == 0x06837e && index == 0x0d8c) // eggman running in DEZ
+	{
+		// restore unused face using stage data
+		Renderer.drawVdpSprite(px-8, py, 1, 0x05d5, renderQueue)
+		Renderer.drawVdpSprite(px, py, size, 0x05d7, renderQueue)
+		return true
+	}
+	*/
+	if ((index == 0x4520 || index == 0x4d20) && objA0.mapping_offset == 0x22ee10 && !Mods.isModActive("thorn-originsresolution"))
+	{
+		// extend the HCZ1 vertical geyser (it looks weird when it cuts off, even at default screen res)
+		Renderer.drawVdpSprite(px, py, size, index, renderQueue)
+		Renderer.drawVdpSprite(px, py+32, size, index, renderQueue)
+		return true
+	}
+	return base.Standalone.onDrawVdpSprite(px, py, size, index, renderQueue)
+}
+
+function void AIZ1a.checkPreBossArea()
+{	
+	u16 debug_mode.state.backup = debug_mode.state
+	debug_mode.state = 0
+	base.AIZ1a.checkPreBossArea()
+	debug_mode.state = debug_mode.state.backup
+}
+
+//# address-hook(0x01c6dc) end(0x01c6f4)
+function void fn01c6dc()
+{
+	base.fn01c6dc()
+	if (global.zone_act.apparent == 0x0000)
+		level.vertical_wrap = min(camera.position.y.u16, move_area.bottom.current)
+}
+
+//# address-hook(0x01c80a) end(0x01c81c)
+function void fn01c80a()
+{
+	base.fn01c80a()
+	if (global.zone_act.apparent == 0x0000)
+		level.vertical_wrap = min(camera.position.y.u16, move_area.bottom.current)
+}
+
+//# address-hook(0x04f3b0) end(0x04f3d2)
+function void fn04f3b0()
+{
+	base.fn04f3b0()
+	if (global.zone_act == 0x0501) // the transition to ICZ2 in the cave of ICZ1
+	{
+		for (u16 i = 0; i < 0x100; i += 4)
+		{
+			A1 = 0xffffe500 + i
+			u16[A1]	-= D0.u16
+			u16[A1+2] -= D1.u16
+		}
+	}
+}
+
+#if !DAGE_running
+// Blend MHZ palettes together using blendfactor, based on camera/player position
+// ...For clarification on the functions below,
+// 0x0a945c - green MHZ palette
+// 0x0a94bc - brown MHZ palette
+// 0x0550fe - gray MHZ palette
+// Uses of D0.u16 are horizontal, and uses of D1.u16 are vertical, put throughout various sections of the stage.
+
+function void handleMHZFading(u32 addressToStart, u32 addressToFade, u16 VertOrHorz)
+{
+	u16 blendFactor = clamp(Math.roundToInt((abs(u16[A5] - VertOrHorz) + 52) * 2.25), 0, 0x100)
+	
+	u32 address = 0xfffffc40
+	u32 addressStart = addressToStart
+	u32 AddressFade = addressToFade
+	
+	if (s16((u16[A5] - VertOrHorz)) >= 0) // reverse start and fade addresses
+	{
+		addressStart = addressToFade
+		AddressFade = addressToStart
+	}
+	
+	for (u8 i = 0; i < 0x20; ++i)
+	{
+		u16[address + i * 2] = blendColorsPacked(u16[addressStart + i * 2], u16[AddressFade + i * 2], blendFactor)
+	}
+}
+
+//# address-hook(0x055074) end(0x055084)
+function void fn055074()
+{
+	base.fn055074()
+	handleMHZFading(0x0a94bc, 0x0550fe, D0.u16)
+}
+
+//# address-hook(0x055086) end(0x055096)
+function void fn055086()
+{
+	base.fn055086()
+	handleMHZFading(0x0a94bc, 0x0550fe, D1.u16)
+}
+
+//# address-hook(0x055062) end(0x055072)
+function void fn055062()
+{
+	base.fn055062()
+	handleMHZFading(0x0a945c, 0x0a94bc, D0.u16)
+}
+
+//# address-hook(0x055050) end(0x055060)
+function void fn055050()
+{
+	base.fn055050()
+	handleMHZFading(0x0a94bc, 0x0a945c, D1.u16)
+}
+#endif
+
+//# address-hook(0x01f8b4)
+function void fn01f8b4()
+{
+	if (u8[A1 + 0x40]) // char.jumping
+	{
+		// less intrusive version of the normal function to let the player jump out "properly" (aka not running)
+		u8 bit = (1 << D6.u8)
+		objA1.velocity.x >>= 2
+		objA1.velocity.y = (objA1.velocity.y/8)*5
+		objA1.flags2a |= char.flag.IN_AIR
+		objA1.flags2a &= ~char.flag.ON_OBJECT
+		u8[A1 + 0x2e] &= ~(control_flag.DISABLE_WALLS | control_flag.DISABLE_ANIMATION)
+		u8[A1 + 0x30] = 0		// "char.rotation.x.count"
+		u8[A1 + 0x31] = 4		// "char.rotation.x.speed"
+		objA0.flags2a &= ~bit
+		return
+	}
+	s16 back = objA1.velocity.x
+	
+	base.fn01f8b4()
+	
+	if (move_area.right == 0x4000)
+		objA1.velocity.x = back
+}
+
+//# address-hook(0x04fa0c) end(0x04fa40)
+function void fn04fa0c()
+{
+	if (camera.position.x.u16 < 0x2ba0 + getScreenExtend() && getScreenWidth() < 460)
+	{
+		objA0.countdown_value = 0
+		u16[0xffffeec4] = 0x40
+		UnloadObject()
+		return
+	}
+	base.fn04fa0c()
+}
+
+//# address-hook(0x0502c6) end(0x050348)
+function void fn0502c6() // aiz2 stage looping i think?
+{
+	u16[0xffffeebc] = 0
+	D0.u16 = camera.position.x.u16 + 4
+	if (D0.u16 >= u16[0xffffeed4] - getScreenExtend() * 2)
+	{
+		camera.position.x.u16 += 2
+		base.fn0502c6()
+		for (u32 address = 0xffffe500; address < 0xffffe600; address += 4)
+			u16[address] -= 0x02
+		return
+	}
+	base.fn0502c6()
+}
+
+//# address-hook(0x02aa7e) end(0x02aaf0)
+function void fn02aa7e() // overcomplicate the setup for aiz2 flip bridge sound
+{
+	u8 framecounter = level.framecounter.low
+	level.framecounter.low = 0
+	base.fn02aa7e()
+	level.framecounter.low = framecounter
+	s16 px = objA0.position.x.u16 - camera.position.x.u16
+	s16 py = objA0.position.y.u16 - camera.position.y.u16
+	bool inRangeX = px >= -0x90 && px <= getScreenWidth() + 0x90
+	bool inRangeY = py >= -0x30 && py <= getScreenHeight() + 0x30
+	bool inRange = inRangeX && inRangeY
+	if (objA0.animation.timer == u8[A0 + 0x25])
+	{
+		objA0.animation.frame++
+		if (objA0.animation.frame == 4)
+		{
+			if (inRange)
+				playSound(0x4c)
+			objA0.animation.frame = 0
+		}
+	}
+}
+
+//# address-hook(0x00d96a) end(0x00d9f2)
+function void fn00d96a()
+{
+	base.fn00d96a()
+	for (u8 i = 0; i < 0x20; i += 2)
+	{
+		if (TW_FADEIN_STYLE == 0)
+			u16[0xfffffc60 + i] = TW.fakeOriginalTint_DataSel(u16[0xfffffc60 + i])
+		else if (TW_FADEIN_STYLE == 1)
+			u16[0xfffffc60 + i] = TW.fakeNewTint_DataSel(u16[0xfffffc60 + i])
+		else
+		{
+			u16 color = u16[0xfffffc60 + i]
+			u32 unpacked = applyGlobalComponentTint_BGR32(unpackColor(color))
+			u16[0xfffffc60 + i] = packColorExt(unpacked)
+		}
+	}
+}
+
+function u16 TW.fakeNewTint_DataSel(u16 target)
+{
+	// FadeInColor but specialer
+	if (TW_elapsedFade == 0)
+		return target
+	u16 color = 0
+	if (color != target)
+	{
+		u16 workingFade = u8(-TW_elapsedFade + 21)
+		
+		u8 R = (target & 0x000f) >> 1
+		u8 G = (target & 0x00f0) >> 5
+		u8 B = (target & 0x0f00) >> 9
+		
+		if (target & 0x8000)
+		{
+			// accounting for extended colors
+			R = target & 0x001f
+			G = (target & 0x03e0) >> 5
+			B = (target & 0x7c00) >> 10
+			workingFade *= 4
+		}
+		
+		if (workingFade > 0) // red
+		{
+			if (R >= workingFade)
+			{
+				R -= workingFade
+				workingFade = 0
+			}
+			else
+			{
+				workingFade -= R
+				R = 0
+			}
+		}
+		if (workingFade > 0) // green
+		{
+			if (G >= workingFade)
+			{
+				G -= workingFade
+				workingFade = 0
+			}
+			else
+			{
+				workingFade -= G
+				G = 0
+			}
+		}
+		if (workingFade > 0) // blue
+		{
+			if (B >= workingFade)
+			{
+				B -= workingFade
+				workingFade = 0
+			}
+			else
+			{
+				workingFade -= B
+				B = 0
+			}
+		}
+		color = (R << 1) | (G << 5) | (B << 9)
+		if (target & 0x8000)
+			color = 0x8000 | R | (G << 5) | (B << 10)
+	}
+	return color
+}
+
+function u16 TW.fakeOriginalTint_DataSel(u16 target)
+{
+	// FadeInColor but special
+	if (D4.s16 < 0)
+		return target
+	u16 color = 0
+	s8 timer = 0x15 - D4.u16
+	while (timer > 0)
+	{
+		if (color == target)
+			break
+		timer--
+		if (target & 0x8000)
+		{
+			color = makeExtendedPackedColor(color)
+			if ((color & 0x7c00) < (target & 0x7c00))
+			{
+				color += min((target & 0x7c00) - (color & 0x7c00), 0x1000)
+			}
+			else if ((color & 0x03e0) < (target & 0x03e0))
+			{
+				color += min((target & 0x03e0) - (color & 0x03e0), 0x0080)
+			}
+			else if ((color & 0x001f) < (target & 0x001f))
+			{
+				color += min((target & 0x001f) - (color & 0x001f), 0x0004)
+			}
+		}
+		else
+		{
+			color = makeNormalPackedColor(color)
+			if (color + 0x0200 <= target)
+				color += 0x0200
+			else if (color + 0x0020 <= target)
+				color += 0x0020
+			else if (color + 0x0002 <= target)
+				color += 0x0002
+		}
+	}
+	return color
+}
+
+//# address-hook(0x01c550) end(0x01c5c4)
+function void fn01c550()
+{
+	base.fn01c550()
+	if (camera.position.x.u16 >= 0x2d80)
+		u16[0xfffffc5e] = u16[0xfffffc76]
+	else if (camera.position.x.u16 >= 0x2c00 - getScreenExtend())
+	{
+		level.vertical_wrap = 0x2e0 - (getScreenHeight() - 224)/2
+		fillPlaneA_Default(0x2d80, 0x2d8, 96, 8) // fix mainly for Origins Res, which can randomly have green tiles displaying while the player is towards the left half of the tree.
+	}
+	else if (camera.position.x.u16 >= 0x2b00 - getScreenExtend())
+		u16[0xfffffc5e] = 0x0004
+}
+
+//# translated(0x000dd8) end(0x000e56)
+function void HInt_000dd8()
+{
+	u16 previous = u16[0xfffff644]
+	base.HInt_000dd8()
+	if (global.zone_act == 0 && previous)
+	{
+		//Renderer.setSecondaryPaletteEntryPacked(0x2b, u16[0xfffffc56])
+		//Renderer.setSecondaryPaletteEntryPacked(0x2c, u16[0xfffffc58])
+		u16 blendFactor = global.whiteflash_timeout > 0 ? VInt.getBlendFactorForScreenFlash() : 0
+		u16 color = blendColorsPacked(0x080c, 0x0eee, blendFactor)
+		Renderer.setSecondaryPaletteEntryPacked(0x2f, color)
+	}
+}
+
+global u8 TW_HCZ_POOL
+//# translated(0x001024) end(0x0010ac)
+function void HInt_001024()
+{
+	// this is literally only used by hydrocity so i'm not worried about a zone check actually
+	u16 previous = u16[0xfffff644]
+	base.HInt_001024()
+	if (global.act == 0 && camera.position.x.u16 <= 0x900 && previous && TW_HCZ_POOL)
+		TW.HCZ1PoolWaterEffect()
+}
+
+//# address-hook(0x0007ea) end(0x000954)
+function void VInt.Update.MainGame()
+{
+	u8 whiteflash = global.whiteflash_timeout
+	base.VInt.Update.MainGame()
+	global.whiteflash_timeout = whiteflash
+	if (global.whiteflash_timeout > 0)
+	{
+		VDP.setupCRAMWrite(0)
+		{
+			// Use blending instead of showing the full white flash
+			u16 blendFactor = VInt.getBlendFactorForScreenFlash()
+			u32 paletteAddress = (water.fullscreen) ? 0xfffff080 : 0xfffffc00
+			for (u8 i = 0; i < 0x40; ++i)
+				VDP.writeData16(blendColorsPacked(u16[paletteAddress + i * 2], 0x0eee, blendFactor))
+
+			if (EXTENDED_CHARACTER_PALETTES)
+			{
+				// Also update additional palettes
+				paletteAddress = (water.fullscreen) ? 0x802300 : 0x802000
+				for (u16 i = 0; i < 0xc0; ++i)
+					Renderer.setPaletteEntryPacked(i + 0x40, blendColorsPacked(u16[paletteAddress + i * 2], 0x0eee, blendFactor))
+			}
+		}
+	}
+	if (global.zone_act == 0x0100 && camera.position.x.u16 <= 0x900 && water.fullscreen && TW_HCZ_POOL)
+		TW.HCZ1PoolWaterEffect()
+}
+
+function u16 VInt.getBlendFactorForScreenFlash()
+{
+	return min(u16(global.whiteflash_timeout-1) * 0x60, 0xa0)
+}
+
+function void TW.HCZ1PoolWaterEffect()
+{
+	u16 blendFactor = 0
+	if (global.whiteflash_timeout > 0)
+	{
+		// Use blending instead of showing the full white flash
+		blendFactor = VInt.getBlendFactorForScreenFlash()
+	}
+	for (u8 i = 0; i < 0x20; i++)
+	{
+		u16 color = u16[0xfffffc40+i*2]
+		color = blendColorsPacked(color, 0x0eee, blendFactor)
+		if (water.fullscreen)
+		{
+			Renderer.setPaletteEntryPacked(0x20+i, color)
+		}
+		else
+			Renderer.setSecondaryPaletteEntryPacked(0x20+i, color)
+	}
+}
+
+//# address-hook(0x006c34) end(0x006ca0)
+function void UpdateWater()
+{
+	base.UpdateWater()
+	if (global.zone_act == 0x0100 && camera.position.x.u16 <= 0x900 && TW_HCZ_POOL)
+	{
+		// it's just the standard water stuff lol
+		s16 waterScreenPositionY = water.height.current - camera.position.y.u16
+		if (waterScreenPositionY > 0)
+		{
+			if (waterScreenPositionY >= getScreenHeight())
+				waterScreenPositionY = 0xff
+
+			h_int.line = waterScreenPositionY
+			fn00714e()
+		}
+		else
+		{
+			water.fullscreen = 1
+			h_int.line = 0
+		}
+	}
+}
+
+//# address-hook(0x00d42c) end(0x00d69a)
+function void fn00d42c()
+{
+	if (level.framecounter == 0 && !Mods.isModActive("a-data-select-mod"))
+		control.pad1.pressed &= ~(CONTROL_DPAD | DataSelect.CONTROLS_ACCEPT)
+	base.fn00d42c()
+}
+
+function bool fn00d458()
+{
+	if objA0.value3b && objA0.animation.frame != 0x17 && (control.pad1.pressed & DataSelect.CONTROLS_ACCEPT) && u8[0xffffeee4] != 0xff
+	{
+		if (level.framecounter == 0) // i have very specific intentions with this
+			return base.fn00d458()
+		// copy current palette...
+		copyMemory(0xfffffc60 + 0x180, 0xfffffc60, 0x20)
+		
+		u8 back = objA0.value26 // value26 needs to be backed up for ECF specifically, i guess
+		// allow pressing "accept" (start) if you are on the clear portrait
+		objA0.value3a = 0xff
+		base.fn00d458()
+		objA0.value26 = back
+		
+		// paste palette back in
+		copyMemory(0xfffffc60, 0xfffffc60 + 0x180, 0x20)
+		
+		// handle animation frame thing to retain data select clear portrait
+		objA0.animation.frame = 0x17
+		if (objA0.value3b == 1)
+			++objA0.animation.frame
+		else if (objA0.value3b == 2)
+			objA0.animation.frame += 2
+		else
+			objA0.animation.frame += 4
+		if ((objA0.value3b == 1 || objA0.value3b == 2) && u16[A0 + 0x34] >= CHARS_TAILS_ALONE)
+			objA0.animation.frame = 0x23
+		
+		// by default it takes you to AIZ. maybe add a toggle for taking it to respective endings?
+		//global.zone_act = 0x0d01
+		global.zone_act = 0
+		global.zone_act.apparent = 0
+		return 0
+	}
+	bool base = base.fn00d458()
+	if (control.pad1.pressed & CONTROL_DOWN)
+		u16[A0 + 0x36] = min(D6.u16, u16[A0 + 0x36])
+	if (u16[A0 + 0x36] != objA0.value3a)
+		objA0.animation.frame = 0x17
+	D1.u16 = u16[A0 + 0x36]
+	fn00d96a()
+	return base
+}
+
+// HCZ2 boss is fucking evil and sets the global palette's last color to a full black instead of a shade above that (like normal)
+//# address-hook(0x06aeb6) end(0x06aef8)
+function void fn06aeb6()
+{
+	u16 tempcolor = u16[0xfffffc1e]
+	base.fn06aeb6()
+	u16[0xfffffc1e] = tempcolor
+}
+
+// Fix AIZ1 transition fucking up collision temporarily by brute forcing certain things
+//# address-hook(0x04fc46) end(0x04fd28)
+function void fn04fc46()
+{
+	base.fn04fc46()
+	if (camera.background.y.u16 >= 0x0190)
+	{
+		// i need to access the part that transitions to act 2 without fucking things up
+		// sooooo... more jackassery!
+		u8 kos = kosinski.waiting_modules
+		kosinski.waiting_modules = 0
+		fn04fd62()
+		kosinski.waiting_modules = kos
+		camera.background.y.u16 -= 0x40
+		u16[0xffffe442] = 1 // utilizing bluespheres.rings_remaining's memory address as a temporary variable for Origins Screen Resolution fixes
+		// some of VRAM gets cleared so it doesn't look so weird
+		u16 vramAddress = 0xc000
+		while (vramAddress < 0xd000)
+		{
+			VDP.setupVRAMWrite(vramAddress)
+			VDP.zeroVRAM(0x80)
+			vramAddress += 0x80
+		}
+	}
+}
+
+function void AIZ.DrawFireWallImage()
+{
+	if (u16[0xffffe442] == 1) // utilizing bluespheres.rings_remaining's memory address as a temporary variable for Origins Screen Resolution fixes
+	{
+		global.act = 0
+		base.AIZ.DrawFireWallImage()
+		global.act = 1
+		return
+	}
+	base.AIZ.DrawFireWallImage()
+}
+
+//# address-hook(0x076456) end(0x076468)
+function void fn076456() // Fixes weird issue when transitioning to FBZ because of a change made to 3AIR's code
+{
+	base.fn076456()
+#if GAMEAPP > 0x2502150 // setupPlaneASplit is only in builds after the 25.02.15.0 test build
+	if (objA0.update_address == 0) // zone change has been triggered
+		setupPlaneASplit()
+#endif
+}
+
+//# address-hook(0x003bb8) end(0x003be2)
+function void UpdatePaletteEffects()
+{
+	if (level.restart)
+		return
+	base.UpdatePaletteEffects()
+}
+
+//# address-hook(0x068d06) end(0x068d1a)
+function void fn068d06()
+{
+	base.fn068d06()
+	if (global.zone_act == 0)
+		objA0.countdown_value = 1
+}
+
+// Fix bug in MGZ where, during the boss intro, players can "die" leading to the sound playing, and causing Blue Glasses Eggman to laugh (which shouldn't happen)
+//# address-hook(0x010366) end(0x01036c)
+function void Character.Die()
+{
+	if (!(char.flags & render_flag.VISIBLE) && global.passing_floor)
+		return
+	base.Character.Die()
+}
+global u8 TW_COUNTDOWNPALETTE
+
+//# address-hook(0x01841e) end(0x018464)
+function void fn01841e()
+{
+	base.fn01841e()
+	if (u8[A0 + 0x32] >= 0x0d && TW_COUNTDOWNPALETTE) // when the number fully appears i think
+		objA0.sprite_attributes |= sprite_attribute.PALETTE.LINE1
+}
+
+// Remove sprite flipping when in the "lifted" state
+function void updateCharacterSpritePatterns(u8 character, u8 animationSprite)
+{
+	if (char.state == char.state.LIFTED && (debug_mode.state == 0 || A0 != 0xffffb000))
+		char.render_flags &= ~render_flag.FLIP_X
+	if (character == CHARACTER_SONIC && isMainCharacter(CHARACTER_TAILS)) // i think this was to fix something with Super Flickies.
+		return
+	base.updateCharacterSpritePatterns(character, animationSprite)
+}
+
+global u8 TW_BIGSHAKER_FLASH
+function void Boss.updateHitFlashing(u8 numColors, u32 destAddresses, u32 sourceAddress)
+{
+	base.Boss.updateHitFlashing(numColors, destAddresses, sourceAddress)
+	if (numColors == 7 && destAddresses == 0x06acc6 && sourceAddress == 0x06acd4 && TW_BIGSHAKER_FLASH) // big shaker
+		BigShaker.UWBossFlash()
+	//if (numColors == 3 && destAddresses == 0x06bc30 && sourceAddress == 0x06bc36) // hcz2 boss
+	//	Boss.updateHitFlashing(3, 0x07a622, 0x07a628, 0x07a62e)
+}
+global u8 TW_BIGSHAKER_NEWPALETTE
+//# address-hook(0x06a55c) end(0x06a57a)
+function void fn06a55c()
+{
+	base.fn06a55c()
+	if (objA0.base_state == 0x04 && TW_BIGSHAKER_NEWPALETTE)
+	{
+		u16 numColors = System.loadExternalPaletteData("bigshaker_uwflash", 1, 0x800000, 0x20)
+		for (u8 i = 0; i < numColors; ++i)
+		{
+			u32 rgba = u32[0x800000 + i * 4]
+			u16[0xfffff0a0 + i * 2] = packColorExt(rgba)
+			u16[0x06ae76 + i * 2] = packColorExt(rgba)
+		}
+	}
+}
+
+// load in the boss palette for the sake of rendering the agitator pole without flashing
+//# address-hook(0x069eda) end(0x069f5e)
+function void fn069eda()
+{
+	base.fn069eda()
+	if ((objA0.flags38 & 0x02) && TW_BIGSHAKER_FLASH) // camera locked horizontally
+	{
+		for (u8 i = 0; i < 0x10; ++i)
+		{
+			u16[0x8020c0 + i * 2] = u16[0x06ae56 + i * 2]
+			u16[0x8023c0 + i * 2] = u16[0x06ae76 + i * 2]
+		}
+	}
+}
+
+function bool ShouldItDefeatThisEnemy()
+{
+	if ((objA1.update_address == addressof(BubblesEnemy.Update)) || (objA1.update_address == addressof(Pointdexter.BaseUpdate)))
+		return true
+	return false
+}
+
+//# address-hook(0x00ffd4) end(0x010214)
+function void Character.OnCollisionWithDynamicObject()
+{
+	D1.u8 = (objA1.collision_attributes & collision_attributes.flags)
+	bool superActive = isMainCharacter(CHARACTER_TAILS) ? super.active.tails : super.active
+	bool shouldDefeatBadnik = (char.bonus_effect & char.bonus.INVINCIBLE || superActive || char.invuln.countdown != 0)
+	shouldDefeatBadnik &= ShouldItDefeatThisEnemy()
+	
+	if (D1.u8 == collision.flag.THREAT && shouldDefeatBadnik)
+		objA1.collision_attributes &= ~collision.flag.THREAT
+	base.Character.OnCollisionWithDynamicObject()
+}
+
+global u8 TW_COMPVISUALS
+
+function void writeToSpriteTable(u16 renderQueue)
+{
+	if (competition_mode.active) // allow standard renderhooking for Competition Mode (without ESU). why? it helps my sanity.
+	{
+		s16 px = D0.u16 - 0x80
+		s16 py = D1.u16 - 0x80
+		if (Standalone.onWriteToSpriteTable(px, py, renderQueue))
+			return
+	}
+	base.writeToSpriteTable(renderQueue)
+}
+
+global u8 TW_SSZ_WRECKINGBALL
+global u8 TW_GS_RINGBALL
+
+function bool Standalone.onWriteToSpriteTable(s16 px, s16 py, u16 renderQueue)
+{
+	if (competition_mode.active)
+	{
+		if (TW.CompetitionRenderhooks(px, py, renderQueue)) // comp.lemon has everything related to this function
+			return true
+		return false
+	}
+	
+	if (TW_COMPVISUALS)
+	{
+		if (objA0.mapping_offset == 0x3a1aee) // competition player
+		{
+			// BEHOLD, the worst code ever
+			u8 character = objA0.animation.sprite == 2 ? CHARACTER_KNUCKLES : objA0.animation.sprite == 1 ? CHARACTER_TAILS : CHARACTER_SONIC
+			u8 atex = 0x40 + (0x20 * character)
+			u8 sprite = character == CHARACTER_KNUCKLES ? 0xd9 : character == CHARACTER_TAILS ? 0xa6 : 0xb1
+			u8 flags = character == CHARACTER_SONIC ? SPRITE_FLAG_FLIP_X : 0
+			s16 ax = character == CHARACTER_KNUCKLES ? px-4 : character == CHARACTER_TAILS ? px+1 : px-5
+			s16 ay = character == CHARACTER_TAILS ? py-16 : py-20
+			u16 rq = renderQueue
+			u8 comp_player = (objA0.update_address == 0x00b656 ? competition_mode.character.player1 : competition_mode.character.player2)
+			
+			if (objA0.update_address != 0x00b9a6) // not the object in the results screen
+			{
+				// swap tails and knuckles values in comp_player
+				if (comp_player == 1)
+					comp_player = 2
+				else if (comp_player == 2)
+					comp_player = 1
+				
+				if (comp_player == objA0.flags2e && (objA0.sprite_priority == 0x80 || level.framecounter == 0))
+					rq = 0xa000
+				else if (objA0.sprite_priority == 0x80)
+					rq = 0xa000
+				else
+					rq = 0x9000
+			}
+			if (objA0.animation.timer > 0x00) // ESU
+				return base.Standalone.onWriteToSpriteTable(px, py, rq)
+			Standalone.drawCharacterSpriteDirect(character, ax, ay, sprite, flags, atex, rq)
+			return true
+		}
+		if (objA0.update_address == 0x00b52c || objA0.update_address == 0x00b508 || (objA0.update_address == 0x00b4f6 && objA0.animation.sprite == 0))
+		{
+			SpriteHandle dropshadow = Renderer.addSpriteHandle("comp_box_dropshadow", px-40, py-36, 0x9f7e)
+			dropshadow.setFlags(0x40 | 0x80)
+			dropshadow.setOpacity(1)
+			dropshadow.setBlendMode(5)
+		}
+	}
+	/*
+	// fucking evil capsule button from sonic 2 (data leftover in fbz, used here for the gapsule fight)
+	if (objA0.update_address == 0x06efda || objA0.update_address == 0x06f056)
+	{
+		Renderer.drawVdpSprite(px-16, py-12, 4, 0x0402, renderQueue)
+		Renderer.drawVdpSprite(px, py-12, 4, 0x0404, renderQueue)
+		Renderer.drawVdpSprite(px-8, py-4, 0, 0x0406, renderQueue)
+		Renderer.drawVdpSprite(px, py-4, 0, 0x0408, renderQueue)
+		return true
+	}
+	*/
+	if (objA0.update_address == makeCallable(TW.newDropdash))
+	{
+		u8 flags = (objA0.render_flags & (SPRITE_FLAG_FLIP_X | SPRITE_FLAG_FLIP_Y))
+		if (objA0.sprite_attributes & sprite_attribute.PRIORITY)
+			flags |= SPRITE_FLAG_PRIO
+		string key = stringformat("tw_dropdash_0x%02x", objA0.animation.sprite)
+		#if DAGE_running
+		if (unlock_act && !isNewBonusStage())
+			key = stringformat("tw_dropdash_s2dage_0x%02x", objA0.animation.sprite)
+		#endif
+		Renderer.drawSprite(key, px, py, 0x00, flags, renderQueue)
+		return true
+	}
+	
+	if (objA0.sprite_attributes == 0x8680 && objA0.mapping_offset == 0x02ced8)
+	{
+		u8 flags = (objA0.render_flags & (SPRITE_FLAG_FLIP_X | SPRITE_FLAG_FLIP_Y))
+		if (objA0.sprite_attributes & sprite_attribute.PRIORITY)
+			flags |= SPRITE_FLAG_PRIO
+		string key = stringformat("superpig_0x%02x", objA0.animation.sprite)
+		Renderer.drawSprite(key, px, py, 0x00, flags, renderQueue)
+		return true
+	}
+	// SSZ Wrecking Ball (Sonic 1 2013 reference!!!!!!!!!!!!)
+	if ((objA0.update_address == 0x07a514 || objA0.update_address == 0x085102) && objA0.sprite_attributes == 0x2468 && TW_SSZ_WRECKINGBALL)
+	{
+		u8 sprite = clamp(s8[A0 + 0x3c] / 7, -8, 8) & 7
+		
+		string key = stringformat("ssz_wreckingball_%02x", sprite)
+		if (Renderer.hasCustomSprite(key))
+		{
+			Renderer.drawSprite(key, px, py, 0x00, 0, renderQueue)
+			
+			SpriteHandle wreckingball_overlay = Renderer.addSpriteHandle("ssz_wreckingball_overlay", px, py, renderQueue+1)
+			wreckingball_overlay.setFlags(0x40)
+			wreckingball_overlay.setOpacity(0.75)
+			wreckingball_overlay.setBlendMode(3)
+		}
+		return true
+	}
+	if (objA0.update_address == 0x04a34c && objA0.subtype2c == 3 && TW_GS_RINGBALL) // ring bonus bubble
+	{
+		u16 var1 = s8[A0 + 0x14] < 0 ? 0 : u8[A0 + 0x14] & 0x0f
+		u8 var2 = u8[0x1e44c4 + var1]
+		string key = stringformat("hud_smalldigit_%d", (var2/10) % 10)
+		Renderer.drawCustomSprite(key, px-8, py+4, 0, 0, renderQueue)
+		key = stringformat("hud_smalldigit_%d", var2 % 10)
+		Renderer.drawCustomSprite(key, px, py+4, 0, 0, renderQueue)
+		return false
+	}
+	if (objA0.update_address == 0x087d5e)
+	{
+		Standalone.renderWithKosinskiCompression(px, py, 0x36a968, 0xff, renderQueue)
+		return true
+	}
+	// Big Shaker's agitator pole
+	if (objA0.update_address == 0x06a51e && TW_BIGSHAKER_FLASH)
+	{
+		u8 frame = objA0.animation.sprite - 0x16
+		string key = stringformat("big_shaker_pole_%d", frame)
+		Renderer.drawSprite(key, px-24, py-40, 0xa0, 0, renderQueue)
+		return true
+	}
+	if (objA0.mapping_offset == 0x233572 && objA0.animation.sprite == 0x03)
+	{
+		//if (u8[A0 + 0x34] <= 0x7f)
+		//	prioFlag = true
+		//Standalone.renderWithStandardPacking(px, py, 0x925f2, 0xff, renderQueue)
+		//Renderer.setupCustomCharacterSprite(0x0aaa7c, 0x0abe14, objA0.mapping_offset, objA0.animation.sprite, atex)
+		//Renderer.drawSpriteTinted("mgz_chainspikeball", px, py, 0x10, prioFlag ? SPRITE_FLAG_PRIO : 0, renderQueue, 0, 0xffffffff, 1.0f - 0.25f * Math.sin(2.0f * 3.1415f * 128.0f * float(u8[A0 + 0x34])))
+		//return true
+	}
+	return base.Standalone.onWriteToSpriteTable(px, py, renderQueue)
+}
+
+// this renderhooks Tails' namesake so they can appear in the slot machine with custom sprites
+function bool Standalone.drawCharacterSprite(u8 character, u8 variant, s16 px, s16 py, bool asSmallGhost)
+{
+	if (variant == 2 && global.zone == 0x15) // tails' tails in the slot machine
+	{
+		if (u16[A0 + 0x30] == 0xb04a && !asSmallGhost) // co-op deluxe?
+		{
+			s16 dist_x = (px) - s16(getScreenWidth()) / 2
+			s16 dist_y = (py) - s16(getScreenHeight()) / 2
+			u8 angle = slotmachine.rotation.rounded
+			s32 sine = lookupSin(angle)
+			s32 cosine = lookupCos(angle)
+			
+			px -= dist_x
+			py -= dist_y
+			px += (cosine * dist_x - sine * dist_y) >> 8
+			py += (cosine * dist_y + sine * dist_x) >> 8
+		}
+		u8 animationSprite = char.animation.sprite
+		u16 renderQueue = 0xa000 - char.sprite_priority
+		u8 atex = 0x40 + character * 0x20
+		u8 flags = (char.render_flags & (SPRITE_FLAG_FLIP_X | SPRITE_FLAG_FLIP_Y))
+		if (char.sprite_attributes & sprite_attribute.PRIORITY)
+			flags |= SPRITE_FLAG_PRIO
+		u8 angle = 0
+		if (Game.getSetting(SETTING_SMOOTH_ROTATION))
+		{
+			angle = lookupAngleByVector(s16[0xffffb000 + 0x18], s16[0xffffb000 + 0x1a]) + slotmachine.rotation.u8
+			if (animationSprite >= 0x05 && animationSprite <= 0x14)
+			{
+				animationSprite = 0x05 + (animationSprite - 0x05) % 4
+				
+				flags = 0
+				if (char.flags & char.flag.FACING_LEFT)
+				{
+					flags |= SPRITE_FLAG_FLIP_X
+					angle += 0x80
+				}
+			}
+		}
+		u64 key = stringformat(stringformat("%s_tails_0x%02x", getCharacterSpriteKey(CHARACTER_TAILS)), animationSprite)
+		if (!Renderer.hasCustomSprite(key))
+			key = Renderer.setupCustomCharacterSprite(0x336620, 0x344d74, 0x344bb8, animationSprite, 0x00)
+		if (asSmallGhost)
+			Renderer.drawCustomSprite(key, px, py, atex, flags | SPRITE_FLAG_PRIO, 0xa800, angle, 0xc0ffffff, 0x8000)
+		else
+			Renderer.drawCustomSprite(key, px, py, atex, flags, renderQueue, angle, 255)
+		return true
+	}
+	return base.Standalone.drawCharacterSprite(character, variant, px, py, asSmallGhost)
+}
+
+global u8 TW_LENIENT_SPRINGS
+//# address-hook(0x02326c) end(0x023324)
+function void fn02326c() // not running through this CAN break level design sometimes so it's an option now.
+{
+	if (!TW_LENIENT_SPRINGS)
+		base.fn02326c()
+}
+
+//# address-hook(0x03bfa0) end(0x03bffc)
+function void fn03bfa0() // Adjustments to FBZ propeller poles to restrict where they can move better
+{
+	bool height60 = (objA0.position.x.u16 == 0x0a08) && u16[A0 + 0x36] == 0x0060
+	bool heightD0 = (objA0.position.x.u16 == 0x0b08 || objA0.position.x.u16 == 0x0c88) && u16[A0 + 0x36] == 0x00d0
+	bool heightA0 = (objA0.position.x.u16 == 0x0e88 || objA0.position.x.u16 == 0x0f88) && u16[A0 + 0x36] == 0x00a0
+	bool height70 = (objA0.position.x.u16 == 0x0f88) && u16[A0 + 0x36] == 0x0070
+	bool heightE0 = (objA0.position.x.u16 == 0x0f88) && u16[A0 + 0x36] == 0x00e0
+	if (heightD0)
+		u16[A0 + 0x36] += 0x18
+	else if (heightA0)
+		u16[A0 + 0x36] += 0x40
+	else if (height60)
+		u16[A0 + 0x36] += 0x08
+	else if (height70)
+		u16[A0 + 0x36] += 0x10
+	else if (heightE0)
+		u16[A0 + 0x36] -= 0x10
+	base.fn03bfa0()
+	if ((u8[A2] == 0) || (debug_mode.state != 0 || u8[A1 + 0x05] >= base_state.HURT || s8[A1 + 0x2e] < 0))
+		return
+	u32 A0back = A0
+	u32 A1back = A1
+	A0 = A1
+	A1 = 0xffffb000
+	for (u16 i = 0; i < 0x100; i += 4)
+	{
+		D0 = 0xffffe500 + i
+		u16[D0]	= objA1.position.x.u16
+	}
+	for (u8 i = 0; i < 0x6d; ++i) // Iterate through all objects
+	{
+		A1 += 0x4a
+		if (objA1.update_address != 0x03c1ee) // only check for the propeller blade thing.
+			continue
+		// attempt to get "real" player position relative to the pole, pulled from fn03c010() in fbz_verticalpropeller.lemon
+		D0 = u8[A2 + 0x04]
+		D0.u8 >>= 4
+		D1.s16 = s8[0x03c058 + D0.u16]
+		if (objA0.render_flags & render_flag.FLIP_X)
+			D1.s16 = -D1.s16
+		
+		u16 pos = objA0.position.x.u16 - D1.s16
+		if (pos == objA1.position.x.u16) // check if sharing x position (aka "you're on this pole with these blades")
+		{
+			if (objA0.position.y.u16 > objA1.position.y.u16) // below
+				objA0.position.y.u16 = max(objA0.position.y.u16, objA1.position.y.u16 + 0x18)
+			else if (objA0.position.y.u16 < objA1.position.y.u16) // above
+				objA0.position.y.u16 = min(objA0.position.y.u16, objA1.position.y.u16 - 0x18)
+		}
+	}
+	A0 = A0back
+	A1 = A1back
+}
+
+//# address-hook(0x01050c) end(0x01059a)
+function void fn01050c()
+{
+	base.fn01050c()
+	if ((D0.u8 & collision.flag.THREAT) && ShouldItDefeatThisEnemy())
+		fn01052e()
+}
+
+function void BigShaker.UWBossFlash()
+{
+	u8 value = (objA0.state + 0x0f) & 0x0f
+	u16 blendFactor = (value <= 12) ? (value * 0x14) : ((0x10 - value) * 0x3c)
+	if (Game.getSetting(SETTING_GFX_ANTIFLICKER) < 2)
+		blendFactor = (objA0.state & 0x01) ? 0 : 0x100
+		
+	u64 key = "bigshaker_uwflash"
+	u16 numColors = System.loadExternalPaletteData(key, 0, 0x800000, 0x20)
+
+	for (u8 i = 0; i < numColors; ++i)
+	{
+		u32 rgba = u32[0x800000 + i * 4]
+		if (rgba & 0xff000000)
+			u16[0xfffff0a0 + i * 2] = blendColorsPacked(u16[0x06ae76 + i * 2], packColorExt(rgba), blendFactor)
+	}
+}
+
+// Correct palette line for Big shaker agitator pole's bubbles
+//# address-hook(0x06a65c) end(0x06a6a6)
+function void fn06a65c()
+{
+	base.fn06a65c()
+	objA0.sprite_attributes &= ~sprite_attribute.PALETTE.LINE1
+}
+
+// Correct palette line for bubbles in HCZ1 -> HCZ2 transition
+//# address-hook(0x06a710) end(0x06a796)
+function void fn06a710()
+{
+	base.fn06a710()
+	objA0.sprite_attributes &= ~sprite_attribute.PALETTE.LINE1
+}
+
+global u8 TW_SMONITOR_EMERALDS
+
+function bool Character.performSuperTransformation()
+{
+	bool base = base.Character.performSuperTransformation()
+	if (A0 == 0xffffb000 && base == true)
+		TW.applySuperHyperChanges()
+	return base
+}
+
+//# address-hook(0x01da60) end(0x01db26)
+function void ItemEffect.ApplySuperTransformation()
+{
+	if ((TW_SMONITOR_EMERALDS) && (super.active | super.active.tails) != 0xff)
+	{
+		// only do this once (aka when not hyper)
+		global.chaos_emeralds = 7
+		global.super_emeralds = 7
+		global.traded_emeralds = 7
+		for (u8 i = 1; i <= 7; i++)
+			u8[0xffffffb2 + (i - 1)] = 0x03
+	}
+	base.ItemEffect.ApplySuperTransformation()
+	TW.applySuperHyperChanges()
+}
+
+global u8 TW_SUPERTAILS_STARS
+global u8 TW_HYPERTAILS_STARS
+function void TW.applySuperHyperChanges()
+{
+	if (u8[0xffffb000 + 0x38] == CHARACTER_TAILS)
+	{
+		if (super.active.tails < 0xff && TW_SUPERTAILS_STARS)
+			u32[0xffffcd7c] = 0x019156 // Give Super Tails Super Sonic's stars
+		if (super.active.tails == 0xff && TW_HYPERTAILS_STARS)
+		{
+			// giving Hyper Tails the Hyper Sonic stars
+			u32 address = TW_HYPERTAILS_STARS == 1 ? 0xffffc720 : 0xffffcd7c // TW_HYPERTAILS_STARS == 1 means it should be in an address that isn't the Super Flicky stuff
+			u32[address] = 0x019348
+		}
+	}
+	if (u8[0xffffb000 + 0x38] == CHARACTER_KNUCKLES && super.active == 0xff)
+		u32[0xffffcd7c] = 0x019348 // Give Hyper Knuckles the Hyper Sonic stars
+}
+
+//# address-hook(0x0193ec) end(0x019486)
+function void fn0193ec()
+{
+	if (super.active.tails && isMainCharacter(CHARACTER_TAILS))
+	{
+		super.active = super.active.tails
+		base.fn0193ec()
+		super.active = 0
+	}
+	else base.fn0193ec()
+}
+
+/*
+// Cool super/hyper stuff
+function bool Character.performSuperTransformation()
+{	
+	bool goingSuper = global.chaos_emeralds >= 7
+	bool allowTradedSuper = goingSuper && global.traded_emeralds == 0
+	
+	if (RI_SUPER_TRADE)
+		allowTradedSuper = goingSuper && global.super_emeralds < 7
+		
+	u8 traded_emeralds.backup = global.traded_emeralds
+	if (allowTradedSuper)
+		global.traded_emeralds = 0
+	
+	bool baseScripts = base.Character.performSuperTransformation()
+	if (!baseScripts)
+	{
+		global.traded_emeralds = traded_emeralds.backup
+		return false
+	}
+	
+	global.traded_emeralds = traded_emeralds.backup
+	
+	handleSuperHyperEffects()
+	
+	return baseScripts
+}
+
+//# address-hook(0x01da60) end(0x01db26)
+function void ItemEffect.ApplySuperTransformation()
+{
+	if ((super.active | super.active.tails) != 0xff)
+	{
+		global.chaos_emeralds = 7
+		global.super_emeralds = 7
+		global.traded_emeralds = 7
+		for (u8 i = 1; i <= 7; i++)
+			u8[0xffffffb2 + (i - 1)] = 0x03
+	}
+	base.ItemEffect.ApplySuperTransformation()
+	handleSuperHyperEffects()
+}
+*/
+
+//# post-update-hook
+function void PostFrameUpdate()
+{
+	base.PostFrameUpdate()
+	if ((global.game_mode & 0x7f) != 0x0c)
+		return
+	if (!global.game.paused)
+		global.whiteflash_timeout = max(s8(global.whiteflash_timeout)-1,0)
+	else
+		CallPlaneUpdateRoutine() // only update planes on pause here...
+	A1 = 0
+	u32 address = 0xffffb000
+	// First find which slot address is using the object
+	while (address <= 0xffffcf82)
+	{
+		bool breakOnAddress = u32[address] == 0x02fe5e // may be used for more stuff later
+		if (breakOnAddress)
+		{
+			A1 = address
+			break
+		}
+		address += 0x4a
+	}
+	if (A1 == 0)
+		return
+	u32 temp = A0
+	A0 = A1
+	if (objA0.update_address == 0x02fe5e)
+		TW.HCZBricks()
+	A0 = temp
+}
+
+function void TW.HCZBricks()
+{
+	u16 baseX = objA0.position.x.u16 - 0x20 + ((objA0.animation.sprite == 1) ? 0x10 : 0)
+	u16 baseY = objA0.position.y.u16
+
+	s16 offset = (objA0.position.x.u16 >= 0x0480) ? 0x20 : (objA0.animation.sprite < 2) ? 0x10 : 0
+	for (; offset >= 0; offset -= 0x10)
+	{
+		u16 px = baseX - offset
+		u16 py = baseY - offset * 2
+
+		Renderer.drawCustomSprite("hcz_waterfront", px, py, 0x00, SPRITE_FLAG_WORLDSPACE, 0x9fff)
+
+		// Change everything to the left to wet, and everything to the right to dry
+		px += 0x20
+		for (u8 line = 0; line < 2; ++line)
+		{
+			u16 minLeft = (py == 0x560) ? 0x05d0 : (py == 0x570) ? 0x05a0 : 0x0400
+			u16 maxRight = (py < 0x5a0) ? 0x0900 : 0x07a0
+
+			u16 left  = clamp(px - 0x200, minLeft, maxRight)
+			u16 mid   = clamp(px, minLeft, maxRight)
+			u16 right = clamp(px + 0x200, minLeft, maxRight)
+
+			Game.changePlanePatternRectAtex(left, py, mid - left, 0x10, 1, 0x30)
+			Game.changePlanePatternRectAtex(mid, py, right - mid, 0x10, 1, 0x20)
+
+			//debugDrawRect(left, py, mid - left, 0x10, 0x600000ff)
+			//debugDrawRect(mid, py, right - mid, 0x10, 0x60ff0000)
+
+			py += 0x10
+		}
+	}
+}
+
+//this is for the rotating spiked balls in FBZ.
+//WHAT WAS CHANGED:
+// - spiked balls no longer have the ALL_SHIELDS bonus meaning you can't be defended with a shield
+// - spiked balls don't collide with the player anymore because it causes clipping. plus, the other spike balls don't collide. why change it here?
+
+//# address-hook(0x03b8c2) end(0x03b914)
+function void fn03b8c2()
+{
+	u8[A0 + 0x2b] &= ~char.bonus.ALL_SHIELDS
+	base.fn03b8c2()
+}
+
+//this function resolves collision for dynamic objects. let's make it not apply to the spike ball.
+//# address-hook(0x01dc56) end(0x01dcb4)
+function void fn01dc56()
+{
+	if (objA0.update_address == 0x03b8c2)
+		return
+	base.fn01dc56()
+}

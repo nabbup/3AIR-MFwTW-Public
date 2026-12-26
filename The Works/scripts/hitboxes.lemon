@@ -1,0 +1,32 @@
+function void Debugging.debugDrawDynamicObjects()
+{
+	// Draw positions of dynamic objects
+	A0 = 0xffffb000
+	for (u8 i = 0; i < 0x6e; ++i)
+	{
+		if (objA0.update_address != 0)
+		{
+			s16 width = objA0.hitbox_extends.x
+			s16 height = objA0.hitbox_extends.y
+			u32 color = 0xc0ff00ff
+			if (objA0.collision_attributes & collision_attributes.size)// && (objA0.collision_attributes & collision_attributes.flags)
+			{
+				A2 = 0x00ff62 + (objA0.collision_attributes & collision_attributes.size) * 2
+				width = u8[A2]
+				height = u8[A2+1]
+				color = 0xc00000ff
+			}
+			else if (width == 0 || height == 0)
+			{
+				width = objA0.box_size.x
+				height = objA0.box_size.y
+				color = 0xc00080ff
+			}
+			if (objA0.render_flags & render_flag.VISIBLE)
+				debugDrawRect(objA0.position.x.u16 - width, objA0.position.y.u16 - height, width * 2 + 1, height * 2 + 1, color)
+		}
+
+		// Go on to next object
+		A0 += 0x4a
+	}
+}

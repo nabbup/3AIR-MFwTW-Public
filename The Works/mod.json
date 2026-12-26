@@ -1,0 +1,899 @@
+{
+	"Metadata":
+	{
+		"Name": "The Works",
+		"UniqueID": "nabbup-the-works",
+		"Author": "Ramona (nabbup)",
+		"Description": "How much of an overhaul can just one mod do, huh?",
+		"ModVersion": "2026 Holiday Special",
+		"GameVersion": "26.03.28.0"
+	},
+	"OtherMods": {
+		"maj-nabbup-spritefixes": { "Priority": "Higher" },
+		"extra-character-framework": { "Priority": "Lower" },
+		"an-act-select-mod": { "Priority": "Lower" },
+		"thorn-originsresolution": { "Priority": "Lower" },
+		"nabbup-fbz-intro-jumping": { "IsConflict": true },
+		"mrgrassman14-misc-fixes-and-tweaks": { "Priority": "Lower" },
+		"alt-lbz2-cutscene": { "Priority": "Lower" },
+	},
+	"Settings":
+	{
+		// Categories so I remember: Gameplay Enhancements, Experimental, Title Cards and Level Results, Visual Enhancements, Palette Corrections, Menus, Competition Mode
+		"Mod Settings":
+		[
+			// Gameplay Enhancements
+			{
+				"InternalName": "fourbythree",
+				"DisplayName": "4:3 Resolution",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_FOURBYTHREE",
+				"DefaultValue": "0",
+				"Options": {
+					"0": "Disabled",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "inputfixer",
+				"DisplayName": "Illegal D-Pad Inputs",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_INPUTFIX",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Allowed (Vanilla)",
+					"1": "Prioritize new inputs"
+				}
+			},
+			{
+				"InternalName": "enhanceddropdash",
+				"DisplayName": "Enhanced Dropdashing",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_ENHANCED_DROPDASH",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "holdjumptofly",
+				"DisplayName": "Tails Flight",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_ADDENDUM_FLIGHT",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Mash Jump (Vanilla)",
+					"1": "Hold Jump (Addendum)"
+				}
+			},
+			{
+				"InternalName": "flydescent",
+				"DisplayName": "Tails Flight Descent",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_FLIGHT_DESCENT",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled (Superstars)"
+				}
+			},
+			{
+				"InternalName": "flyusesassist",
+				"DisplayName": "Assist Opt. on all Tails Flight",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_FLIGHT_USES_ASSIST",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "crouchhitbox",
+				"DisplayName": "Crouch/Spindash Hitbox Size",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_CROUCH_HITBOX",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Tall (Vanilla)",
+					"1": "Shortened"
+				}
+			},
+			{
+				"InternalName": "unusedsupersparks",
+				"DisplayName": "Unused Super Sparks",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_UNUSED_SUPERSPARKS",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "supertailsstars",
+				"DisplayName": "Sparks for Super Tails",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_SUPERTAILS_STARS",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "supertailsstars",
+				"DisplayName": "Sparks for Hyper Tails",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_HYPERTAILS_STARS",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled (w/ Super Flickies)",
+					"2": "Enabled (No Super Flickies)" // you are evil if you use this
+				}
+			},
+			{
+				"InternalName": "sonicaizintro",
+				"DisplayName": "Sonic Alone AIZ Intro",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_SONIC_AIZINTRO",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Tornado (Vanilla)",
+					"1": "Surfboard"
+				}
+			},
+			{
+				"InternalName": "tailsaizintro",
+				"DisplayName": "Tails AIZ Intro",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_TAILS_AIZINTRO",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Origins-like"
+				}
+			},
+			{
+				"InternalName": "smoothmonkeymoves",
+				"DisplayName": "Monkey Dude Climbing",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_MONKEYDUDE",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla",
+					"1": "Smoothened"
+				}
+			},
+			{
+				"InternalName": "flamebreathexit",
+				"DisplayName": "AIZ1 Flame Breath Scene Exit",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_FLAMEBREATH_EXIT",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla (no bouncing)",
+					"1": "Hybrid (bouncing)",
+					"2": "Origins (accelerating exit)"
+				}
+			},
+			{
+				"InternalName": "aizspike",
+				"DisplayName": "Lenient AIZ1 Crush Spike",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_AIZ_SPIKES",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled (Origins)"
+				}
+			},
+			{
+				"InternalName": "bigarmdefeat",
+				"DisplayName": "LBZ2 Big Arm Defeat",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_BIGARMS_DEFEAT",
+				"DefaultValue": "2",
+				"Options": {
+					"0": "Vanilla (Moves up)",
+					"1": "Moves down (Sonic route)",
+					"2": "Origins (Vanilla Outro)",
+					"3": "Origins (Modified Outro)"
+				}
+			},
+			{
+				"InternalName": "halfwayscene",
+				"DisplayName": "LBZ2 Outro Death Egg Scene",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_LBZ2_HALFWAY",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Sonic Origins",
+					"2": "Sonic 3 Complete"
+				}
+			},
+			{
+				"InternalName": "fbzjumpin",
+				"DisplayName": "FBZ1 Jump-in",
+				"Variable": "TW_FBZ1_JUMP",
+				"Category": "Gameplay Enhancements",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Origins-like",
+					"2": "Sonic 3 Complete-like",
+					"3": "Alternative"
+				}
+			},
+			{
+				"InternalName": "fbzfans",
+				"DisplayName": "FBZ Mania-like Propeller Fans",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_FBZ_FANS",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "damnpig",
+				"DisplayName": "Pig",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_DAMNPIG",
+				"DefaultValue": "7",
+				"Options": {
+					"0": "Disabled",
+					"1": "CNZ Only",
+					"2": "LBZ Only",
+					"4": "DEZ Only",
+					"6": "LBZ, DEZ",
+					"7": "CNZ, LBZ, DEZ",
+					"8": "DEAR GOD"
+				}
+			},
+			{
+				"InternalName": "sszcutscene",
+				"DisplayName": "SSZ Opening Skip (use START)",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_SSZ_OPENINGSKIP",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "smonitoremeralds",
+				"DisplayName": "S Monitor gives All Emeralds",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_SMONITOR_EMERALDS",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "deactivatesuperondeath",
+				"DisplayName": "Cancel Super/Hyper on Death",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_SUPER_DEATH",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled (Retro Engine)"
+				}
+			},
+			{
+				"InternalName": "newchangedsounds",
+				"DisplayName": "New and Changed Sounds",
+				"Category": "Gameplay Enhancements",
+				"Variable": "TW_NEWSOUNDS",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled"
+				}
+			},
+			// Experimental Features
+			{
+				"InternalName": "mazerotation",
+				"DisplayName": "Slot Maze Rotation",
+				"Category": "Experimental Features",
+				"Variable": "TW_MAZE_ROTATION",
+				"DefaultValue": "2",
+				"Options": {
+					"0": "Choppy (Genesis)",
+					"1": "Default (A.I.R.)",
+					"2": "Smoothened",
+				}
+			},
+			{
+				"InternalName": "bringp2inlbz2",
+				"DisplayName": "Bring P2 into LBZ2 Eggmobile",
+				"Category": "Experimental Features",
+				"Variable": "LBZ2_BRINGP2",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "mhzgrass",
+				"DisplayName": "Consistent MHZ Grass Tiling",
+				"Category": "Experimental Features",
+				"Variable": "TW_MHZ_GRASS",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (better FPS)",
+					"1": "Enabled (unstable FPS)"
+				}
+			},
+			{
+				// it's really hard to describe this option properly
+				"InternalName": "sszeggrobo",
+				"DisplayName": "SSZ Eggrobo Fall-in",
+				"Category": "Experimental Features",
+				"Variable": "TW_SSZ_EGGROBO",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled (Origins-like)"
+				}
+			},
+			{
+				"InternalName": "thatspringthing",
+				"DisplayName": "Lenient Horizontal Springs",
+				"Category": "Experimental Features",
+				"Variable": "TW_LENIENT_SPRINGS",
+				"DefaultValue": "0",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "            Enabled\n(This may break level design)"
+				}
+			},
+			// Title Cards and Level Results
+			{
+				"InternalName": "titlecardicon",
+				"DisplayName": "Icon Set",
+				"Category": "Title Cards and Level Results",
+				"Variable": "TW_TITLECARD_STD",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla",
+					"1": "The Works",
+					"2": "Sonic 3 Unlocked",
+					"3": "Sonic 3 Complete"
+				}
+			},
+			{
+				"InternalName": "titlecardzones",
+				"DisplayName": "Zone Icons (New icons only)",
+				"Category": "Title Cards and Level Results",
+				"Variable": "TW_TITLECARD_SET",
+				"DefaultValue": "2",
+				"Options": {
+					"0": "AIZ only",
+					"1": "S3/S&K Zone dependent",
+					"2": "Full set"
+				}
+			},
+			{
+				"InternalName": "ssztitlecard",
+				"DisplayName": "SSZ Title Card (New icons)",
+				"Category": "Title Cards and Level Results",
+				"Variable": "TW_TITLECARD_SSZ",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Use below option",
+					"1": "Sonic/Knuckles Head"
+				}
+			},
+			{
+				"InternalName": "oneactcards",
+				"DisplayName": "One Act Zones (New icons)",
+				"Category": "Title Cards and Level Results",
+				"Variable": "TW_TITLECARD_ONEACT",
+				"DefaultValue": "2",
+				"Options": {
+					"0": "Hide icon (Vanilla)",
+					"1": "Show icon in Title Card",
+					"2": "Got through Zone only",
+					"3": "Icon + Got through Zone",
+				}
+			},
+			{
+				"InternalName": "actthreecards",
+				"DisplayName": "Boss Acts",
+				"Category": "Title Cards and Level Results",
+				"Variable": "TW_TITLECARD_ACT3",
+				"DefaultValue": "0",
+				"Options": {
+					"0": "Act 2 (Vanilla)",
+					"1": "Act 3 (New icons only)",
+					"2": "No Title Card Act number"
+				}
+			},
+			// Visual Enhancements
+			{
+				"InternalName": "fadeinstyle",
+				"DisplayName": "Standard Screen Fade-in",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_FADEIN_STYLE",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Unmodified",
+					"1": "Match Fade-outs",
+					"2": "Component-like (Legacy)",
+				}
+			},
+			{
+				"InternalName": "pausemenu",
+				"DisplayName": "Pause Menu",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_ALT_PAUSEMENU",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla",
+					"1": "Alternate"
+				}
+			},
+			{
+				"InternalName": "drainringsduringbonus",
+				"DisplayName": "Drain Rings on Score Tally",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_RING_BONUS_DRAIN",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "bossscorepoints",
+				"DisplayName": "Bosses spawn Points Display",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_BOSS_POINTS",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "cnzballoonpoints",
+				"DisplayName": "CNZ Balloons give points",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_BALLOON_POINTS",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "newgibs",
+				"DisplayName": "New Badnik/Boss Particles",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_GIBS",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "restinpieceheyho",
+				"DisplayName": "MHZ1 Heyho Defeat Sequence",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_MHZ_HEYHO",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla",
+					"1": "Origins"
+				}
+			},
+			{
+				"InternalName": "dropdashdust",
+				"DisplayName": "Sonic Dropdash Dust",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_DROPDASH_DUST",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Spindash (Vanilla)",
+					"1": "Unique (Mania Plus)"
+				}
+			},
+			{
+				"InternalName": "csknucklespalette",
+				"DisplayName": "Cutscene Knuckles Palette",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_CUTSCENE_KNUCKLES",
+				"DefaultValue": "0",
+				"Options": {
+					"0": "Unchanged (A.I.R.)",
+					"1": "Pinkish/Yellow (Genesis)",
+					// 2 and 3 are unused for now because they aren't relevant for genesis features
+					//"2": "Red/Yellow",
+					//"3": "Pinkish/Green"
+				}
+			},
+			{
+				"InternalName": "knucklesglobalpalette",
+				"DisplayName": "Global Palette (as Knuckles)",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_KNUCKLES_GLOBAL",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Sonic Blues (A.I.R.)",
+					"1": "Knuckles Reds (Genesis)"
+				}
+			},
+			{
+				"InternalName": "knucklesuwpalette",
+				"DisplayName": "Knuckles Water Palettes",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_KNUCKLES_UW",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla",
+					"1": "Alternate"
+				}
+			},
+			{
+				"InternalName": "greenuwpalette",
+				"DisplayName": "Greens Underwater",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_GREEN_UW",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Grayish (Vanilla)",
+					"1": "Tealish (Alternate)"
+				}
+			},
+			{
+				"InternalName": "superuwpalette",
+				"DisplayName": "Super/Hyper Water Palettes",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_SUPERPALETTE_UW",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "hcz1pool",
+				"DisplayName": "HCZ1 Pool Water",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_HCZ_POOL",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla",
+					"1": "Alternate"
+				}
+			},
+			{
+				"InternalName": "bigshakerflash",
+				"DisplayName": "HCZ1 Boss Underwater Palette",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_BIGSHAKER_NEWPALETTE",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla",
+					"1": "Alternate"
+				}
+			},
+			{
+				"InternalName": "bigshakerflash",
+				"DisplayName": "HCZ1 Boss Underwater Flash",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_BIGSHAKER_FLASH",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "mgzspiral",
+				"DisplayName": "MGZ Spinning Top Spiral Run",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_MGZ_SPIRAL",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "No turning (Vanilla)",
+					"1": "Turning (like Origins)"
+				}
+			},
+			{
+				"InternalName": "mgzspiketower",
+				"DisplayName": "MGZ Spike Tower",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_MGZ_SPIKETOWER",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla",
+					"1": "Origins"
+				}
+			},
+			{
+				"InternalName": "jawz",
+				"DisplayName": "Jawz Releasing Flickies",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_JAWZ",
+				"DefaultValue": "0x02",
+				"Options":
+				{
+					"0x00": "Never",
+					"0x01": "Player attacks (Vanilla)",
+					"0x02": "Always"
+				}
+			},
+			{
+				"InternalName": "thefuckinmole",
+				"DisplayName": "MHZ2 Mole Blimp Pilot",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_FBZ_MOLE",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Gray/Brown (Vanilla)",
+					"1": "Yellow/Blue (Origins)"
+				}
+			},
+			{
+				"InternalName": "unusedfbz2egghead",
+				"DisplayName": "FBZ2 Swinging Egghead",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_FBZ_UNUSEDHEAD",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Looking Diagonally (Vanilla)",
+					"1": "Frontward (Unused)"
+				}
+			},
+			{
+				"InternalName": "unusedfbz2egghead",
+				"DisplayName": "FBZ2 Boss Shimmy",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_FBZ_SHIMMY",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Horizontal only (Vanilla)",
+					"1": "Up and Down (Origins)"
+				}
+			},
+			{
+				"InternalName": "fbzmonkeybarcam",
+				"DisplayName": "FBZ Monkey Bar Camera",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_FBZ_MONKEYBARS",
+				"DefaultValue": "2",
+				"Options": {
+					"0": "Original (Genesis)",
+					"1": "A.I.R. (Vanilla)",
+					"2": "Sonic 3 Unlocked"
+				}
+			},
+			{
+				"InternalName": "sszball",
+				"DisplayName": "Sky Sanctuary Wrecking Ball",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_SSZ_WRECKINGBALL",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla",
+					"1": "Retro Engine-inspired"
+				}
+			},
+			{
+				"InternalName": "gumballcrank",
+				"DisplayName": "Gumball Machine Crank",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_GM_CRANK",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla",
+					"1": "Smoothened"
+				}
+			},
+			{
+				"InternalName": "slotmachine",
+				"DisplayName": "Slot Machine Icons",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_SLOTMACHINE_ICONS",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla",
+					"1": "Customizable (Final)",
+					"2": "Customizable (Prototype)",
+					"3": "Customizable (Origins)",
+				}
+			},
+			{
+				"InternalName": "slotmachinehud",
+				"DisplayName": "Slot Machine Continue HUD",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_SLOTMACHINE_HUD",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled (Vanilla)",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "gsring",
+				"DisplayName": "Glowing Spheres Ring Capsule",
+				"Category": "Visual Enhancements",
+				"Variable": "TW_GS_RINGBALL",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla",
+					"1": "Show Ring amount"
+				}
+			},
+			// Palette Corrections
+			{
+				"InternalName": "drowncountdown",
+				"DisplayName": "Drowning Countdown",
+				"Category": "Palette Corrections",
+				"Variable": "TW_COUNTDOWNPALETTE",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Green & Red (Original)",
+					"1": "Yellow (Intended?)"
+				}
+			},
+			{
+				"InternalName": "fbzbg",
+				"DisplayName": "Flying Battery Sky",
+				"Category": "Palette Corrections",
+				"Variable": "TW_FBZ_SKY",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla",
+					"1": "Tweaked"
+				}
+			},
+			{
+				"InternalName": "compcgz",
+				"DisplayName": "Chrome Gadget",
+				"Category": "Palette Corrections",
+				"Variable": "TW_COMP_CGZ",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Final (Darker Blues)",
+					"1": "Unused (Fuller Blues)"
+				}
+			},
+			{
+				"InternalName": "compmenugrays",
+				"DisplayName": "Comp. Stage Select Grays",
+				"Category": "Palette Corrections",
+				"Variable": "TW_COMP_SS_GRAYS",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Genesis (Missing Gray)",
+					"1": "Corrected"
+				}
+			},
+			{
+				"InternalName": "endingdolphins",
+				"DisplayName": "Best Ending's Dolphins",
+				"Category": "Palette Corrections",
+				"Variable": "TW_ENDING_DOLPHINS",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla",
+					"1": "Tweaked"
+				}
+			},
+			// Menus
+			{
+				"InternalName": "compmenuvisuals",
+				"DisplayName": "Comp. Menu Visuals",
+				"Category": "Menus",
+				"Variable": "TW_COMPVISUALS",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla",
+					"1": "Refined"
+				}
+			},
+			{
+				"InternalName": "compmodescroll",
+				"DisplayName": "Comp. Stage Select Scrolling",
+				"Category": "Menus",
+				"Variable": "TW_COMPSCROLLING",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Desynced (Vanilla)",
+					"1": "Fixed"
+				}
+			},
+			// Competition Mode
+			{
+				"InternalName": "compfullscreen",
+				"DisplayName": "Full Screen (Single Player)",
+				"Category": "Competition Mode",
+				"Variable": "TW_COMP_FULLSCREEN",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "comptitlecard",
+				"DisplayName": "Unused Title Cards",
+				"Category": "Competition Mode",
+				"Variable": "TW_COMP_TITLECARD",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Disabled",
+					"1": "Enabled"
+				}
+			},
+			{
+				"InternalName": "compplayers",
+				"DisplayName": "Character Rendering",
+				"Category": "Competition Mode",
+				"Variable": "TW_COMP_CHARACTER_RENDERING",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla",
+					"1": "Enhanced"
+				}
+			},
+			{
+				"InternalName": "compsonicabilities",
+				"DisplayName": "Sonic Abilities",
+				"Category": "Competition Mode",
+				"Variable": "TW_COMP_SONICABILITY",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla (Spindash Only)",
+					"1": "Match Non-Competition"
+				}
+			},
+			{
+				"InternalName": "compknucklesabilities",
+				"DisplayName": "Knuckles Abilities",
+				"Category": "Competition Mode",
+				"Variable": "TW_COMP_KNUXABILITY",
+				"DefaultValue": "1",
+				"Options": {
+					"0": "Vanilla (Spindash Only)",
+					"1": "Match Non-Competition"
+				}
+			},
+			{
+				"InternalName": "compbpzelephant",
+				"DisplayName": "BPZ Elephant Trunk",
+				"Category": "Competition Mode",
+				"Variable": "TW_BPZ_ELEPHANT",
+				"DefaultValue": "0",
+				"Options": {
+					"0": "Sonic Blues (Intended)",
+					"1": "Knuckles Reds (Alt.)"
+				}
+			},
+			{
+				"InternalName": "compbpzbumper",
+				"DisplayName": "BPZ Bumper",
+				"Category": "Competition Mode",
+				"Variable": "TW_BPZ_BUMPER",
+				"DefaultValue": "0",
+				"Options": {
+					"0": "Sonic Blues (Intended)",
+					"1": "Knuckles Reds (Genesis)"
+				}
+			},
+		]
+	}
+}

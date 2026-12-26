@@ -1,0 +1,374 @@
+constant string GamePause.MENU_FONT   = "sonic3_fontC:shadow(1,1)"
+constant string GamePause.DIALOG_FONT = "sonic3_fontB"
+constant string GamePause.TINY_FONT   = "oxyfont_tiny"
+
+global u8 TW_ALT_PAUSEMENU
+
+function void GamePause.Menu()
+{
+	if (!TW_ALT_PAUSEMENU)
+	{
+		base.GamePause.Menu()
+		return
+	}
+	// Script implementation of game pause
+	GamePause.hasRestart = !global.pause_disabled && (global.game_mode == 0x0c && global.stage_type == 0 && u8[0xffffb000 + 0x05] <= base_state.HURT) && !competition_mode.active
+	GamePause.hasOptions = !Game.isTimeAttack()
+
+	// Pause currently playing game music and sounds
+	Audio.pauseContext(AudioContext.CONTEXT_MUSIC)
+	Audio.pauseContext(AudioContext.CONTEXT_SOUND)
+	
+	playSound(0xa7)
+
+#if GAMEAPP
+	// Handle skippable cutscene
+	bool wasInSkippableCutscene = Game.isInSkippableCutscene()
+	Game.endSkippableCutscene()
+#endif
+
+	constant float KEY_REPEAT_TIMEOUT = 0.4f
+	constant float KEY_REPEAT_DELAY   = 0.125f
+	float keyRepeatTimer = KEY_REPEAT_TIMEOUT
+	s8 lastPressedInput = -1
+
+	GamePause.visibility = 0.0f
+	GamePause.screenshotHint = 0.0f
+	GamePause.selectedEntry = 0
+	GamePause.dialogEntry = 0
+	GamePause.isDialogOpen = false
+
+	float totalTime = 0.0f
+	bool screenshotModeActive = false
+
+	while (true)
+	{
+		// Inner loop will be exited once the player selected an entry in the menu
+		while (true)
+		{
+			// During pause, use lifetime context 1 for everything rendered by the pause menu and afterwards (in "PostFrameUpdate" and by ghost sync)
+			//  -> This allows for selectively clearing these sprites, texts, etc. in each frame without touching the game's rendered content
+			Renderer.resetLifetimeContext(1)
+			Renderer.setLifetimeContext(1)
+			
+			float deltaSeconds = 1.0f / 60.0f
+			totalTime += deltaSeconds
+
+			// Fade-in
+			if (GamePause.visibility < 1.0f)
+				GamePause.visibility = min(GamePause.visibility + deltaSeconds * 12.0f, 1.0f)
+
+			// Dialog visibility
+			if (GamePause.isDialogOpen)
+				GamePause.dialogVisibility = min(GamePause.dialogVisibility + deltaSeconds * 20.0f, 1.0f)
+			else
+				GamePause.dialogVisibility = max(GamePause.dialogVisibility - deltaSeconds * 20.0f, 0.0f)
+
+			// Screenshot hint visibility
+			GamePause.screenshotHint = clamp((totalTime - 5.0f) * 3.0f, 0.0f, 1.0f)
+
+			if (!screenshotModeActive)
+			{
+				GamePause.DrawMenu(totalTime)
+			}
+
+			enableCustomPlaneReset = false	// Maintain custom planes that were set before the pause
+			waitForNextFrame()
+			enableCustomPlaneReset = false	// ...also for the next frame (relevant in case of e.g. restart)
+
+			// Undo increase of global framecounter (see "VInt.InnerUpdate"), to avoid messing up animations that rely on it
+			--global.framecounter
+
+			if (screenshotModeActive)
+			{
+				if (Input.buttonPressed(0, BUTTON_A) || Input.buttonPressed(0, BUTTON_B) || Input.buttonPressed(0, BUTTON_X) || Input.buttonPressed(0, BUTTON_Y) || Input.buttonPressed(0, BUTTON_START) || Input.buttonPressed(0, BUTTON_BACK))
+					screenshotModeActive = false
+			}
+			else
+			{
+				if (Input.buttonPressed(0, BUTTON_Y))
+					screenshotModeActive = true
+
+				// Open selected entry
+				if (Input.buttonPressed(0, BUTTON_START) || Input.buttonPressed(0, BUTTON_A) || Input.buttonPressed(0, BUTTON_X))
+					break
+
+				if (GamePause.isDialogOpen)
+				{
+					// Return from dialog
+					if (Input.buttonPressed(0, BUTTON_B) || Input.buttonPressed(0, BUTTON_BACK))
+					{
+						Audio.playAudio(0x89)
+						GamePause.isDialogOpen = false
+					}
+				}
+
+				// Handle key repeat
+				s8 currentInput = -1
+				{
+					if (Input.buttonPressed(BUTTON_UP))
+						currentInput = BUTTON_UP
+					else if (Input.buttonPressed(BUTTON_DOWN))
+						currentInput = BUTTON_DOWN
+					else if (lastPressedInput >= 0 && Input.buttonDown(lastPressedInput))
+						currentInput = lastPressedInput
+
+					lastPressedInput = currentInput
+
+					if (currentInput == -1)
+					{
+						// No input at all, so reset key repeat
+						keyRepeatTimer = KEY_REPEAT_TIMEOUT
+					}
+					else if (Input.buttonPressed(currentInput))
+					{
+						// Input pressed for the first frame now
+						keyRepeatTimer = KEY_REPEAT_TIMEOUT
+					}
+					else
+					{
+						// Input held down
+						keyRepeatTimer -= deltaSeconds
+						if (keyRepeatTimer <= 0.001f)
+							keyRepeatTimer = KEY_REPEAT_DELAY
+						else
+							currentInput = -1
+					}
+				}
+
+				s8 entryChange = (currentInput == BUTTON_UP) ? -1 : (currentInput == BUTTON_DOWN) ? 1 : 0
+				if (entryChange != 0)
+				{
+					Audio.playAudio(0x89)
+
+					if (GamePause.isDialogOpen)
+					{
+						u8 numDialogEntries = (GamePause.selectedEntry == 1) ? 3 : 2
+						GamePause.dialogEntry = (GamePause.dialogEntry + numDialogEntries + entryChange) % numDialogEntries
+					}
+					else
+					{
+						while (true)
+						{
+							GamePause.selectedEntry = (GamePause.selectedEntry + GamePause.NUM_ENTRIES + entryChange) % GamePause.NUM_ENTRIES
+							if (GamePause.IsValidEntry(GamePause.selectedEntry))
+								break
+						}
+					}
+				}
+			}
+		}
+
+		// Evaluate which entry was chosen
+		if (GamePause.isDialogOpen)
+		{
+			// Player chose a dialog entry
+			if (GamePause.selectedEntry == 1)
+			{
+				if (GamePause.dialogEntry == 1)
+				{
+					restartAtCheckpoint()
+					break
+				}
+				else if (GamePause.dialogEntry == 2)
+				{
+					restartLevel()
+					break
+				}
+				else
+				{
+					Audio.playAudio(0x99)
+					// Close dialog again
+					GamePause.isDialogOpen = false
+				}
+			}
+			else if (GamePause.selectedEntry == 3)
+			{
+				if (GamePause.dialogEntry == 1)
+				{
+				#if GAMEAPP
+					// TODO: Properly fade out the game
+					Game.returnToMainMenu()
+					yieldExecution()
+				#endif
+					break
+				}
+				else
+				{
+					Audio.playAudio(0x99)
+					// Close dialog again
+					GamePause.isDialogOpen = false
+				}
+			}
+		}
+		else
+		{
+			// Player chose a normal entry
+			if (GamePause.selectedEntry == 0)
+			{
+				// Leave this menu again and continue gameplay
+				break
+			}
+			else if (GamePause.selectedEntry == 1)
+			{
+				if (Game.isTimeAttack())
+				{
+					global.game.paused = false	// Done here already so the menu can fade out during the following screen fade
+					Audio.resumeContext(AudioContext.CONTEXT_MUSIC)
+					Audio.resumeContext(AudioContext.CONTEXT_SOUND)
+					restartTimeAttack()
+					break
+				}
+				else
+				{
+					// First open the dialog menu for Restart
+					GamePause.isDialogOpen = true
+					Audio.playAudio(0x99)
+				}
+			}
+			else if (GamePause.selectedEntry == 2)
+			{
+			#if GAMEAPP
+				// Open in-game options
+				// TODO: How about a quick fade-out here as well?
+				Game.openOptionsMenu()
+			#endif
+			}
+			else if (GamePause.selectedEntry == 3)
+			{
+				// First open the dialog menu for Exit Game
+				GamePause.isDialogOpen = true
+				Audio.playAudio(0x99)
+			}
+		}
+	}
+
+	Renderer.resetLifetimeContext(1)
+
+	// Resume game audio
+	Audio.resumeContext(AudioContext.CONTEXT_MUSIC)
+	Audio.resumeContext(AudioContext.CONTEXT_SOUND)
+	
+	playSound(0xad)
+
+#if GAMEAPP
+	if (wasInSkippableCutscene)
+		Game.startSkippableCutscene()
+#endif
+}
+
+
+function void GamePause.UpdateFadeOut()
+{
+	if (!TW_ALT_PAUSEMENU)
+	{
+		base.GamePause.UpdateFadeOut()
+		return
+	}
+	// Fading already done?
+	if (GamePause.visibility <= 0.0f)
+		return
+
+	// Don't fade out during pause, only afterwards
+	if (global.game.paused)
+		return
+	
+	Renderer.resetLifetimeContext(1)
+	Renderer.setLifetimeContext(1)
+
+	// Fade-out
+	float deltaSeconds = 1.0f / 60.0f
+	GamePause.visibility = max(GamePause.visibility - deltaSeconds * 12.0f, 0.0f)
+	GamePause.dialogVisibility = max(GamePause.dialogVisibility - deltaSeconds * 12.0f, 0.0f)
+
+	// Draw menu unless it just got invisible
+	if (GamePause.visibility > 0.0f)
+	{
+		GamePause.DrawMenu(0.0f)
+	}
+}
+
+
+function void GamePause.DrawMenu(float time)
+{
+	if (!TW_ALT_PAUSEMENU)
+	{
+		base.GamePause.DrawMenu(time)
+		return
+	}
+	constant array<string> ENTRY_TEXTS = { "Continue", "Restart", "Options", "Exit Game" }
+	constant u16 LINE_HEIGHT = 26
+	constant u16 DIALOG_LINE_HEIGHT = 15
+
+	u8 numEntries = 2 + u8(GamePause.hasRestart) + u8(GamePause.hasOptions)
+
+	u16 rightAnchor = getScreenWidth() + Math.roundToInt((1.0f - GamePause.visibility) * 160)
+	u16 py = getScreenHeight() - numEntries * LINE_HEIGHT
+
+	// Ensure that the game pause menu always renders onto the full screen, #contributed by nabbup / Ramona
+	
+	Renderer.resetViewport(0xfeff)
+	Renderer.drawText(GamePause.MENU_FONT, rightAnchor - 0xb4, 14, "GAME PAUSED", 0xffffffff, 1, 0, 0xff01, false)
+	Renderer.drawSprite("alt_pause_screen_upper", rightAnchor - 210, 0, 0, SPRITE_FLAG_PRIO | SPRITE_FLAG_NO_GLOBAL_TINT, 0xff00)
+	Renderer.drawSprite("alt_pause_screen_lower", rightAnchor - 190, py - 8, 0, SPRITE_FLAG_PRIO | SPRITE_FLAG_NO_GLOBAL_TINT, 0xff00)
+
+	for (u8 k = 0; k < GamePause.NUM_ENTRIES; ++k)
+	{
+		if (!GamePause.IsValidEntry(k))
+			continue
+
+		u32 color = 0xc0d0f0c0
+		if (GamePause.selectedEntry == k)
+			color = ((time % 0.5f) < 0.25f) ? 0xffff00ff : 0xffffffff
+
+		Renderer.drawText(GamePause.MENU_FONT, rightAnchor - 16, py + 11, ENTRY_TEXTS[k], color, 6, 0, 0xff01, false)
+
+		py += LINE_HEIGHT
+	}
+
+	if (GamePause.dialogVisibility > 0.0f)
+	{
+		u8 numDialogEntries = (GamePause.selectedEntry == 1) ? 3 : (GamePause.selectedEntry == 3) ? 2 : 0
+		if (numDialogEntries > 0)
+		{
+			u16 px = rightAnchor - 191 + Math.roundToInt((1.0f - GamePause.dialogVisibility) * 50.0f) - GamePause.NUM_ENTRIES * 9
+			py = getScreenHeight() - 1 - numDialogEntries * DIALOG_LINE_HEIGHT
+
+			if (numDialogEntries <= 2)
+			{
+				Renderer.drawSprite("alt_pause_screen_dialog", px - 66, py - 7, 0, SPRITE_FLAG_PRIO | SPRITE_FLAG_NO_GLOBAL_TINT, 0xff01, 0, Math.roundToInt(GamePause.dialogVisibility * 255.0f))
+			}
+			else
+			{
+				py -= 15
+				Renderer.drawSprite("alt_pause_screen_dialog3", px - 68, py - 7, 0, SPRITE_FLAG_PRIO | SPRITE_FLAG_NO_GLOBAL_TINT, 0xff01, 0, Math.roundToInt(GamePause.dialogVisibility * 255.0f))
+				px += 5
+			}
+
+			constant array<string> DIALOG_TEXTS = { "Continue", "Last Checkpoint", "Restart Act",   "Continue", "Exit to Menu" }
+			u8 firstText = (GamePause.selectedEntry == 1) ? 0 : 3
+
+			for (u8 line = 0; line < numDialogEntries; ++line)
+			{
+				u32 color = 0xc0d0f0c0
+				if (line == GamePause.dialogEntry)
+					color = ((time % 0.5f) < 0.25f) ? 0xffff00ff : 0xffffffff
+				color = (color & 0xffffff00) + Math.roundToInt((color & 0xff) * GamePause.dialogVisibility)	// Multiply alpha with dialog visibility
+
+				Renderer.drawText(GamePause.DIALOG_FONT, px, py, DIALOG_TEXTS[firstText + line], color, 2, 0, 0xff02, false)
+				py += DIALOG_LINE_HEIGHT
+				px -= DIALOG_LINE_HEIGHT / 3
+			}
+		}
+	}
+
+	if (GamePause.screenshotHint > 0.0f)
+	{
+		float hintVisibility = GamePause.screenshotHint * GamePause.visibility
+		py = getScreenHeight() - 5 + Math.roundToInt(Math.lerp(20, -2, hintVisibility))
+
+		Renderer.drawRect(0, py - 9, 175, 20, 0x000000d0, 0xff00, false)
+		Renderer.drawSprite("@input_icon_button_Y", 12, py - 1, 0, SPRITE_FLAG_PRIO | SPRITE_FLAG_NO_GLOBAL_TINT, 0xff01)
+		Renderer.drawText(GamePause.TINY_FONT, 24, py, "Hide menu for clean screenshots", 0xa0d0ffff, 4, 0, 0xff01, false)
+	}
+}

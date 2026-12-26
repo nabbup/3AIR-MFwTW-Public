@@ -1,0 +1,207 @@
+global u8 TW_GIBS
+
+//# address-hook(0x072562) end(0x072590)
+function void fn072562()
+{
+	u16 xpos = objA0.position.x.u16
+	base.fn072562()
+	if (!TW_GIBS)
+		return
+	for (u8 i = 0; i < 0x10; ++i) // Additional palette to prevent the giblets from using an incorrect color set
+		u16[0x8020c0 + i * 2] = u16[0x07299a + i * 2]
+	for (u8 i = 0; i < 8; i++)
+	{
+		if (allocDynamicObjectStd())
+		{
+			objA1.update_address = makeCallable(TW.TwinHammerGib)
+			objA1.animation.sprite = i
+			objA1.position.x.u16 = xpos
+			objA1.position.y.u16 = objA0.position.y.u16
+			objA1.box_size.x = 20
+			objA1.box_size.y = 20
+			objA1.render_flags = objA0.render_flags
+			objA1.sprite_priority = objA0.sprite_priority
+			s16 velx = 0x180
+			s16 vely = -0x280
+			if ((i/2) % 2 == 0)
+			{
+				velx += 0x40
+				vely = -0x380
+			}
+			if (i % 2 == 0)
+				velx = -velx
+			if (i >= 4)
+			{
+				velx /= 2
+				vely += 0x80
+			}
+			objA1.velocity.y = vely
+			objA1.velocity.x = velx
+		}
+	}
+}
+
+function void TW.TwinHammerGib()
+{
+	// same thing as Heyho gibs.
+	TW.sharedParticleUpdate()
+}
+
+//# address-hook(0x084a04) end(0x084a16)
+function void fn084a04() // fix for certain attached objects not unloading (like Caterkiller Jr.) leading to them scattering when the main object unloads
+{
+	A1 = 0xffff0000 + u16[A0 + 0x46]
+	if (objA1.update_address == addressof(UnloadObject))
+	{
+		Object.TriggerUnloading()
+		return
+	}
+	base.fn084a04()
+}
+
+//# address-hook(0x08c370) end(0x08c388)
+function void fn08c370() // ribbot's weights
+{
+	base.fn08c370()
+	if (objA0.update_address == 0x01abb6 && TW_GIBS)
+	{
+		A1 = 0xffff0000 + u16[A0 + 0x46]
+		objA0.update_address = makeCallable(TW.sharedParticleUpdate)
+		s16 relativeToRibbotPos = objA0.position.x.u16 - objA1.position.x.u16 // necessary for the Ribbots with two weight arms things
+		// the effect this had was cool but it wasn't working well enough
+		s16 velx = (D1.s32 >> 12)
+		s16 vely = -(D0.s32 >> 12)
+		//if (objA1.subtype2c < 0x04) // not the spinny one
+		{
+			velx = relativeToRibbotPos > 0 ? 0x180 : -0x180
+			vely = -0x200
+		}
+		objA0.velocity.y = vely
+		objA0.velocity.x = velx
+		TW.sharedParticleUpdate()
+	}
+}
+
+//# address-hook(0x08c522) end(0x08c544)
+function void fn08c522() // ribbot's chain bits
+{
+	base.fn08c522()
+	if (objA0.update_address == 0x01abb6 && TW_GIBS)
+	{
+		A1 = 0xffff0000 + u16[A0 + 0x46]
+		s16 velx = objA1.velocity.x + (((0x06-objA0.subtype2c))/2 * -0x10)
+		s16 vely = objA1.velocity.y + ((objA0.subtype2c+0x0a)/2 * -0x20)
+		A1 = 0xffff0000 + u16[A1 + 0x46]
+		objA0.update_address = makeCallable(TW.sharedParticleUpdate)
+		s16 relativeToRibbotPos = objA0.position.x.u16 - objA1.position.x.u16 // necessary for the Ribbots with two weight arms things
+		if (objA1.subtype2c < 0x04) // not the spinny one
+		{
+			velx = (((0x06-objA0.subtype2c))/2 * -0x60)
+			if (relativeToRibbotPos > 0)
+				velx *= -1
+			vely = ((objA0.subtype2c+0x0a)/2 * -0x80)
+		}
+		objA0.velocity.y = vely
+		objA0.velocity.x = velx
+		TW.sharedParticleUpdate()
+	}
+}
+
+//# address-hook(0x07583a) end(0x075848)
+function void fn07583a() // stray head from knuckles MHZ1 boss pattern
+{
+	base.fn07583a()
+	if (objA0.update_address == 0x01abb6 && TW_GIBS && (u8[A1 + 0x2a] & 0x80))
+	{
+		objA0.update_address = makeCallable(TW.sharedParticleUpdate)
+		objA0.velocity.x = 0x280
+		objA0.velocity.y = -0x280
+		TW.sharedParticleUpdate()
+	}
+}
+
+function void TW.sharedParticleUpdate()
+{
+	moveWithGravity(0x38)
+	if (objA0.position.y.u16-(objA0.box_size.y/2) > camera.position.y.u16 + getScreenHeight())
+		UnloadObject()
+	u16 px = (objA0.position.x.u16 & 0xff80) - level.despawn_position.x
+	u16 py = objA0.position.y.u16 - camera.position.y.u16 + 0x80
+	if (px > 0x280 || py > 0x200)
+	{
+		Object.TriggerUnloading()
+		objA0.flags38 |= 0x10
+	}
+	else
+	{
+		// Flickering: Draw only every second frame
+		objA0.flags38 ^= 0x40
+		if ((objA0.flags38 & 0x40) == 0)
+		{
+			DrawObject()
+		}
+	}
+}
+
+constant array<s16> TW.debrisVelocities = // ported from Sonic Origins. thank you LittlePlanetCD and JD.
+{
+	// x    // y
+	-0x100, -0x100,
+	 0x100, -0x100,
+	-0x200, -0x200,
+	 0x200, -0x200,
+	-0x300, -0x200,
+	 0x300, -0x200,
+	-0x200, -0x200,
+	 0x200, -0x200,
+	-0x400, -0x300,
+	 0x400, -0x300,
+	0x300, -0x300,
+	-0x400, -0x300,
+	0x400, -0x300,
+	-0x200, -0x200,
+	0x200, -0x200,
+	0x000, -0x100,
+	-0x40, -0x70,
+	-0x80, -0x70,
+	-0x180, -0x70,
+	-0x100, -0x70,
+	-0x200, -0x70,
+	-0x280, -0x70,
+	-0x300, -0x70,
+	0x000, -0x100,
+	-0x100, -0x100,
+	0x100, -0x100,
+	-0x200, -0x100,
+	0x200, -0x100,
+	-0x200, -0x200,
+	0x200, -0x200,
+	-0x300, -0x200,
+	0x300, -0x200,
+	-0x300, -0x300,
+	0x300, -0x300,
+	-0x400, -0x300,
+	0x400, -0x300,
+	-0x200, -0x300,
+	0x200, -0x300
+}
+
+function void TW.applyObjectVelocities(u16 val, bool useA0) // if i ever want to use Origins velocities!!! (i did for Heyho in the OPG ports scripts)
+{
+	if (val >= 38)
+		val %= 38
+	if (useA0)
+	{
+		objA0.velocity.x = TW.debrisVelocities[val*2]
+		objA0.velocity.y = TW.debrisVelocities[(val*2)+1]
+		if (objA0.sprite_attributes & sprite_attribute.FLIP_X)
+			objA0.velocity.x = -objA0.velocity.x
+	}
+	else // just assume it's A1, man
+	{
+		objA1.velocity.x = TW.debrisVelocities[val*2]
+		objA1.velocity.y = TW.debrisVelocities[(val*2)+1]
+		if (objA1.sprite_attributes & sprite_attribute.FLIP_X)
+			objA1.velocity.x = -objA1.velocity.x
+	}
+}

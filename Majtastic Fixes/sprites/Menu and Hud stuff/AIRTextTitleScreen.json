@@ -1,0 +1,4 @@
+{
+	"title_screen_air":  { "File": "title_screen.png", "Rect": "0,0,152,10", "Center": "76,9" },
+	"title_screen_air_h":  { "File": "title_screen.png", "Rect": "0,0,152,10", "Center": "76,9" },
+}

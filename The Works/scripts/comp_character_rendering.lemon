@@ -1,0 +1,150 @@
+global u8 TW_COMP_CHARACTER_RENDERING
+
+function string TW.getCharacterSpriteKey(u8 character)
+{
+	if (base.TW.getCharacterSpriteKey(character)) // modders......
+		return base.TW.getCharacterSpriteKey(character)
+	return character == CHARACTER_SONIC ? "comp_character_sonic" : character == CHARACTER_TAILS ? "comp_character_tails" : "comp_character_knuckles"
+}
+
+function string TW.customCharacterSpriteKey(u8 character)
+{
+	return base.TW.customCharacterSpriteKey(character)
+}
+
+function bool TW.compPlayerRendering(s16 px, s16 py, u8 character, u16 renderQueue)
+{
+	if (base.TW.compPlayerRendering(px, py, character, renderQueue)) // modders......
+		return base.TW.compPlayerRendering(px, py, character, renderQueue)
+	
+	bool isPlayer1 = A0.u16 == 0xb000
+	if (char.mapping_offset == 0x2a00a4) // tail object
+	{
+		isPlayer1 = u16[A0 + 0x30] == 0xb000 // check object value for parent
+		character = u8[u32(0xffff0000 + u16[A0 + 0x30]) + 0x38]
+	}
+	u16 atex = 0x40 + character * 0x20
+	u8 flags = (char.render_flags & (SPRITE_FLAG_FLIP_X | SPRITE_FLAG_FLIP_Y))
+	u8 angle = 0
+	
+	u8 sprite = char.animation.sprite
+	
+	if (Game.getSetting(SETTING_SMOOTH_ROTATION))
+	{
+		if (char.mapping_offset == 0x2a00a4) // tails' tails
+		{
+			if (sprite > 0x03)
+			{
+				sprite = 0x04 + (sprite - 0x04) % 3
+				u32 characterAddress = u32(0xffff0000 + u16[A0 + 0x30])
+				angle = lookupAngleByVector(s16[characterAddress + 0x18], s16[characterAddress + 0x1a])
+
+				flags = 0
+				if (char.flags & char.flag.FACING_LEFT)
+				{
+					flags |= SPRITE_FLAG_FLIP_X
+					angle += 0x80
+				}
+			}
+		}
+		else // standard player rotation
+		{
+			bool useSmoothRotation = false
+			
+			if (sprite <= 0x14)
+			{
+				if (sprite <= 0x0c) // walking
+					sprite = 0x01 + (sprite - 0x01) % 3
+				else // running
+					sprite = 0x0d + (sprite - 0x0d) % 2
+				useSmoothRotation = true
+			}
+			
+			if (useSmoothRotation)
+			{
+				bool useVanillaS3AIRRotation = true
+				if (Game.getSetting(SETTING_SMOOTH_ROTATION) == 2)
+				{
+					useVanillaS3AIRRotation = (char.flags & char.flag.IN_AIR || global.zone == 0x0c)	// Use in-air rotation in DDZ
+				}
+
+				if (useVanillaS3AIRRotation)
+				{
+					s8 oldRotation = isPlayer1 ? oldRotationPlayer1 : oldRotationPlayer2
+					flags = char.flags & char.flag.FACING_LEFT		// This really has to be "char.flags", not "char.render_flags"
+
+					angle = char.rotation
+					//if (rotationMode == 1)
+					{
+						if (abs(s8(char.rotation)) <= 0x10 && abs(oldRotation) <= 0x10)
+						{
+							angle = 0
+						}
+
+						if (angle != char.rotation)
+						{
+							s8 diff = angle - oldRotation
+							angle = oldRotation + clamp(diff, -3, 3)
+						}
+					}
+				}
+				else
+				{
+					// Mania-accurate rotation #contributed by Elsie The Pict
+					u8 oldRotation = isPlayer1 ? oldRotationPlayer1 : oldRotationPlayer2
+					flags = char.flags & char.flag.FACING_LEFT		// This really has to be "char.flags", not "char.render_flags"
+
+					angle = char.rotation
+					//if (rotationMode == 1)
+					{
+						if (char.rotation <= 0x04 || char.rotation >= 0xfc)
+						{
+							oldRotation = 0
+						}
+						else
+						{
+							u32 targetRotation = 0
+							if (char.rotation > 0x10 && char.rotation < 0xe8)
+								targetRotation = char.rotation
+
+							u32 rotate = targetRotation - oldRotation
+							u32 shift = (abs(char.groundspeed) <= 0x6000) + 1
+
+							if (abs(rotate) >= abs(rotate - 0x100))
+							{
+								if (abs(rotate - 0x200) < abs(rotate + 0x100))
+									oldRotation += (rotate - 0x100) >> shift
+								else
+									oldRotation += (rotate + 0x100) >> shift
+							}
+							else
+							{
+								if (abs(rotate) < abs(rotate + 0x100))
+									oldRotation += rotate >> shift
+								else
+									oldRotation += (rotate + 0x100) >> shift
+							}
+						}
+
+						angle = oldRotation & 0xff
+					}
+				}
+				if (isPlayer1)
+					oldRotationPlayer1 = angle
+				else
+					oldRotationPlayer2 = angle
+			}
+		}
+	}
+	
+	if (char.sprite_attributes & sprite_attribute.PRIORITY)
+		flags |= SPRITE_FLAG_PRIO
+	
+	string key = stringformat("%s_0x%02x", TW.getCharacterSpriteKey(character), sprite)
+	if (char.mapping_offset == 0x2a00a4) // tails object
+		key = stringformat("%s_tails_0x%02x", TW.getCharacterSpriteKey(character), sprite)
+	
+	if (Renderer.hasCustomSprite(key))
+		Renderer.drawCustomSprite(key, px, py, atex, flags, renderQueue, angle, 255)
+	return true
+}

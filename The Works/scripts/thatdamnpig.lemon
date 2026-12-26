@@ -1,0 +1,113 @@
+//# address-hook(0x02c8b8) end(0x02c9d4)
+function void fn02c8b8() // standard flicky, from badniks
+{
+	objA0.flags38 = 0 // there is no circumstance this should need to be nonzero, considering it leads to bugged behavior when using value 36 (which is zero), freezing the animal
+	base.fn02c8b8()
+	if (TW.useThePig())
+		TW.turnAnimalIntoPig()
+}
+
+//# address-hook(0x086a7a) end(0x086b0c)
+function void fn086a7a() // standard capsule
+{
+	base.fn086a7a()
+	if (TW.useThePig())
+		TW.turnAnimalIntoPig()
+}
+
+//# address-hook(0x089ce2) end(0x089cfc)
+function void fn089ce2() // FBZ capsule
+{
+	base.fn089ce2()
+	if (TW.useThePig())
+		TW.turnAnimalIntoPig()
+}
+
+//# address-hook(0x0917c0) end(0x091858)
+function void fn0917c0() // SSZ fleeing animals (away from eggrobo)
+{
+	base.fn0917c0()
+	if (TW.useThePig())
+	{
+		TW.turnAnimalIntoPig()
+		objA0.base_state = u8[A0 + 0x30] * 2 + 4
+	}
+}
+
+//# address-hook(0x01a19c) end(0x01a1ee)
+function void fn01a19c() // individual super flicky init.
+{
+	base.fn01a19c()
+	if (TW_DAMNPIG == 8) // pig mapping offset
+		objA0.mapping_offset = u32[0x02c81e]
+}
+
+//# address-hook(0x063694) end(0x0636f2)
+function void fn063694() // knuckles intro critters
+{
+	base.fn063694()
+	if (TW.useThePig())
+	{
+		objA0.sprite_attributes = (objA0.sprite_attributes & sprite_attribute.PRIORITY) ? (0x0580 | sprite_attribute.PRIORITY) : 0x0580
+		u8[A0 + 0x30] = u8[0x02c7c2]
+		objA0.value32 = u16[0x02c81a]		// Used in calculating horizontal velocity
+		u16[A0 + 0x34] = u16[0x02c81c]		// Used in calculating vertical velocity
+		objA0.mapping_offset = u32[0x02c81e]
+		objA0.hitbox_extends.y = 8
+	}
+}
+
+function void Nemesis.loadDataToVRAM(u32 sourceInROM, u16 targetInVRAM) // alternate handler for loading pig graphics to fix a bug
+{
+	if (sourceInROM == 0x1931d6 && TW.useThePig())
+		sourceInROM = 0x19308a
+	base.Nemesis.loadDataToVRAM(sourceInROM, targetInVRAM)
+}
+
+//# address-hook(0x063750) end(0x06378a)
+function void fn063750() // too lazy to figure out how to make all of the critters the same in knuckles intro right now
+{
+	if (TW.useThePig())
+	{
+		fn063720()
+		return
+	}
+	base.fn063750()
+}
+
+global u8 TW_DAMNPIG
+
+function bool TW.forceThePigOff()
+{
+	return base.TW.forceThePigOff()
+}
+
+function bool TW.useThePig()
+{
+	if (TW.forceThePigOff())
+		return false
+	if (TW_DAMNPIG == 8) // DEAR GOD
+		return true
+	if ((objA0.sprite_attributes & ~sprite_attribute.PRIORITY) != 0x580)
+		return false
+	bool CNZ = (TW_DAMNPIG & 0x01) && global.zone == 0x03
+	bool LBZ = (TW_DAMNPIG & 0x02) && global.zone == 0x06
+	bool DEZ = (TW_DAMNPIG & 0x04) && global.zone == 0x0b
+	return CNZ || LBZ || DEZ
+}
+
+function void TW.turnAnimalIntoPig()
+{
+	// the freaking pig,,,
+	u32[0xfffff680] = 0x19308a
+	u16[0xfffff6f8] = 0
+	u16[0xfffff684] = 0xb000
+	
+	// kinda just turning it into a squirrel, they're similar enough in behavior and work perfectly with the same mapping offset
+	objA0.sprite_attributes = (objA0.sprite_attributes & sprite_attribute.PRIORITY) ? (0x0580 | sprite_attribute.PRIORITY) : 0x0580
+	objA0.render_flags |= render_flag.WORLD // in case he happens to be forced into screen space, i guess
+	u8[A0 + 0x30] = u8[0x02c7c2]
+	objA0.value32 = u16[0x02c81a]		// Used in calculating horizontal velocity
+	u16[A0 + 0x34] = u16[0x02c81c]		// Used in calculating vertical velocity
+	objA0.mapping_offset = u32[0x02c81e]
+}

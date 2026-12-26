@@ -1,0 +1,381 @@
+global u8 TW_COMP_SONICABILITY
+global u8 TW_COMP_KNUXABILITY
+
+// knuckles' ability sprite IDs:
+// gliding : 0x2f, 0x30
+// climbing : 0x2c, 0x2d, 0x2e
+// glide drop : 0x31
+
+// TW sonic dropdash sprite IDs: 0x2c, 0x2d
+
+//# address-hook(0x01094c) end(0x010a12)
+//# alias(fn01094c) deprecated
+function void CompetitionMode.Character.UpdateSpindash.Sonic_Knuckles()
+{
+	// peelout
+	if (char.spindash == 0 && char.character == CHARACTER_SONIC && Game.getSetting(SETTING_SUPER_PEELOUT))
+	{
+		if ((char.state == char.state.LOOKING_UP) && (control.player1.pressed & CONTROL_ABC))
+		{
+			// Start spindash
+			char.state = char.state.RUNNING
+			Audio.playAudio("peelout_charge", AudioContext.CONTEXT_SOUND)
+			signalMultiReturn()
+
+			char.spindash = 0x80
+			char.spindash_charge = 0
+			Character.UpdateRotationOnGround_partial()
+			return
+		}
+	}
+	else if (char.spindash == 0x80)
+	{
+		if (control.player1.state & CONTROL_UP)
+		{
+			// Charge up
+			char.spindash_charge = clamp(char.spindash_charge + 0x40, 0x100, 0x800)
+			if (char.flags & char.flag.UNDERWATER)
+			{
+				char.groundspeed = 0x300 + ((super.active) ? (char.spindash_charge) : (char.spindash_charge * 3/4))
+			}
+			else
+			{
+				char.groundspeed = 0x400 + ((super.active) ? (char.spindash_charge * 3/2) : (char.spindash_charge))
+			}
+
+			char.flags &= ~char.flag.PUSHING
+			if (abs(char.groundspeed) >= 0x0a00)
+				sonic.fastrunanim.timer = 30
+
+		#if STANDALONE
+			Input.setControllerRumbleByAddress(A0, 0.0f, 0.25f, 100)
+		#endif
+		}
+		else
+		{
+			releaseSuperPeelout()
+		}
+
+		// Center camera y-offset again
+		centerCameraYOffset()
+		signalMultiReturn()
+		return
+	}
+	base.CompetitionMode.Character.UpdateSpindash.Sonic_Knuckles()
+}
+
+function void Character.updateJumpMoves()
+{
+	u8 prevstate = char.state
+	bool sonicAbilities = char.character == CHARACTER_SONIC && TW_COMP_SONICABILITY
+	bool knucklesAbilities = char.character == CHARACTER_KNUCKLES && TW_COMP_KNUXABILITY
+	bool preventAbility = false
+	//if (knucklesAbilities)
+	//	preventAbility = A0 == 0xffffb000 ? (u8[0xffffb04a + 0x38] == CHARACTER_KNUCKLES && u8[0xffffb04a + 0x2f] != 0) : (u8[0xffffb000 + 0x38] == CHARACTER_KNUCKLES && u8[0xffffb000 + 0x2f] != 0)
+	if (competition_mode.active && ((sonicAbilities || knucklesAbilities) && !preventAbility))
+	{
+		u8 doubback = char.double_jump_state
+		u8 comp = competition_mode.active
+		competition_mode.active = 0
+		base.Character.updateJumpMoves()
+		competition_mode.active = comp
+		if (char.character == CHARACTER_SONIC)
+			return
+		if (char.double_jump_state != 0) // smaller hitbox to fit comp knuckles...
+		{
+			if (doubback == 0 && char.double_jump_state == 1) // just initiated glide
+				fn016fa8()
+			char.hitbox_extends.x = 7
+			char.hitbox_extends.y = 7
+		}
+		return
+	}
+	else if (competition_mode.active && preventAbility)
+	{
+		control.player1.pressed &= ~CONTROL_ABC
+	}
+	base.Character.updateJumpMoves()
+}
+
+//# address-hook(0x035dde) end(0x035e46)
+function void fn035dde() // have BPZ balloons match CNZ balloon behavior where you can still cancel a dropdash post-bounce
+{
+	base.fn035dde()
+	if (u8[A1 + 0x38] == CHARACTER_SONIC && objA1.state == char.state.SONIC_DROPDASH)
+		u8[A1 + 0x40] = 1
+}
+
+//# address-hook(0x032d16) end(0x032dec)
+function void fn032d16() // make CGZ bumper things that are yellow cancel Knuckles' glide because it looks dumb
+{
+	base.fn032d16()
+	if !(objA0.flags2a & (object.flag.P1_PUSHING | object.flag.P2_PUSHING))
+		u8[A1 + 0x2f] = 0
+}
+
+//# address-hook(0x010740) end(0x0107ec)
+//# alias(fn010740) deprecated
+function void CompetitionMode.Character.UpdateNormalState.Sonic_Knuckles()
+{
+	base.CompetitionMode.Character.UpdateNormalState.Sonic_Knuckles()
+	if (Game.getSetting(SETTING_DROPDASH) && competition_mode.active && char.character == CHARACTER_SONIC)
+	{
+		if (sonic.dropdash_counter > 0)
+		{
+			// Check if hit the ground with drop dash charged
+			if ((sonic.dropdash_counter == DROPDASH_FULLCHARGE) && (char.flags & char.flag.IN_AIR) == 0)
+			{
+				u16 charpos = char.position.y.u16
+				u8 back = char.drown_countdown
+				char.drown_countdown = 0
+				releaseDropDash()
+				char.drown_countdown = back
+				if (allocDynamicObjectStd())
+				{
+					objA1.update_address = 0x018f86
+					objA1.render_flags = 0x04
+					u8[A1 + 0x05] += 0x02
+					objA1.box_size.x = 0x04
+					objA1.sprite_priority = 0x80
+					objA1.sprite_attributes = ((DustCloud.targetInVRAM >> 5) | (objA0.sprite_attributes & sprite_attribute.PRIORITY))
+					objA1.mapping_offset = 0x01910c
+					u16[A1 + 0x10] = objA0.position.x.u16
+					u16[A1 + 0x14] = objA0.position.y.u16 + 10
+					u8[A1 + 0x20] = 0x03
+					u8[A1 + 0x2a] = 0
+					objA1.dustcloud.character_address = A0
+				}
+
+				char.hitbox_extends.x = 3
+				char.hitbox_extends.y = 7
+				char.position.y.u16 = charpos + (s16(char.hitbox.default.y - char.hitbox_extends.y) * ((global.inv_gravity) ? -1 : 1))
+			}
+			else
+			{
+				u8 expectedState = (sonic.dropdash_counter < DROPDASH_FULLCHARGE) ? char.state.ROLLING : char.state.SONIC_DROPDASH
+				if (char.state != expectedState)
+				{
+					// Abort drop dash (e.g. when jumping on a spring)
+					sonic.dropdash_counter = 0
+				}
+			}
+		}
+	}
+}
+
+define TW.knuckles.glideclimbstate.comp = u8[A0 + 0x2d] // normally corkscrew flag but it doesn't matter in comp...
+
+//# address-hook(0x0105c4) end(0x010618)
+//# alias(fn0105c4) deprecated
+function void CompetitionMode.Character.BaseUpdate.Sonic_Knuckles()
+{
+	knuckles.glideclimbstate = TW.knuckles.glideclimbstate.comp
+	base.CompetitionMode.Character.BaseUpdate.Sonic_Knuckles()
+	TW.knuckles.glideclimbstate.comp = knuckles.glideclimbstate
+}
+
+//# address-hook(0x010868) end(0x010894)
+//# alias(fn010868) deprecated
+function void CompetitionMode.Character.UpdateUprightInAir.Sonic_Knuckles()
+{
+	if (char.double_jump_state != 0 && char.character == CHARACTER_KNUCKLES && TW_COMP_KNUXABILITY)
+	{
+		UpdateKnucklesGlide()
+		Character.CheckAgainstMoveBorders()
+		UpdateKnucklesGlideCollision()
+		UpdateMovementStraight()
+		return
+	}
+	base.CompetitionMode.Character.UpdateUprightInAir.Sonic_Knuckles()
+}
+
+//# address-hook(0x01309a) end(0x013100)
+//# alias(fn01309a) deprecated
+function void CompetitionMode.Character.UpdateSpritePatterns.Sonic_Knuckles()
+{
+	if (char.character == CHARACTER_KNUCKLES)
+	{
+		if (char.state == char.state.KNUX_STANDUP || char.state == char.state.KNUX_STANDUP2)
+		{
+			char.animation.sprite = 0x2b
+			if (control.player1.state & CONTROL_DOWN || char.animation.timer == 0)
+			{
+				char.state = char.state.RUNNING
+				if (level.vertical_wrap == 0xff00)
+					char.position.y.u16 
+				// write all player offsets to fix the camera offset if you spindash quickly
+				u32 thisaddressplease = A0 == 0xffffb000 ? 0xffffe500 : 0xffffe400
+				for (u16 i = 0; i < 0x100; i += 4)
+				{
+					A1 = thisaddressplease + i
+					u16[A1]   = char.position.x.u16 & level.width.bitmask
+					u16[A1+2] = level.vertical_wrap == 0xff00 ? char.position.y.u16 & level.height.bitmask : char.position.y.u16
+				}
+				char.hlock_countdown = 0
+			}
+		}
+		if (char.double_jump_state != 0)
+		{
+			char.rotation = 0 // to fix any stupid sprite flipping from happening
+			if (char.double_jump_state == 3) // sliding
+				objA0.animation.sprite = 0x2f
+			else if (char.double_jump_state == 2) // falling
+				objA0.animation.sprite = 0x31
+		}
+		base.CompetitionMode.Character.UpdateSpritePatterns.Sonic_Knuckles()
+		return
+	}
+	if (A1 == 0x01308c) // sonic dropdash
+		return
+	base.CompetitionMode.Character.UpdateSpritePatterns.Sonic_Knuckles()
+}
+
+constant array <u8> compdrop =
+{
+	1, 0x2c, 0x2d, 0xff
+}
+
+//# address-hook(0x012d36) end(0x012f80)
+//# alias(fn012d36) deprecated
+function void CompetitionMode.Character.UpdateAnimation.Sonic_Knuckles()
+{
+	D0 = char.state
+	bool former = char.state.former == char.state.SONIC_DROPDASH
+	if (D0.u8 != char.state.former)
+	{
+		char.state.former = D0.u8
+		char.animation.frame = 0
+		char.animation.timer = 0
+		char.flags &= ~char.flag.PUSHING
+	}
+	A1 = tableLookupAddress((char.character == CHARACTER_SONIC) ? 0x012f84 : 0x012fcc, D0.u16 * 2)	
+	if (A1 == 0x01308c || former)
+	{
+		D1.u8 = char.flags & char.flag.FACING_LEFT
+		char.render_flags = (char.render_flags & ~(render_flag.FLIP_X | render_flag.FLIP_Y)) | D1.u8
+		--char.animation.timer
+		if (s8(char.animation.timer) < 0)
+		{
+			D0.u8 = compdrop[char.animation.frame + 1]
+			char.animation.timer = compdrop[0]
+			if (A1 != 0x01308c && former) // released
+			{
+				char.animation.frame = 1
+				char.animation.sprite = 0x28
+				return
+			}
+			if (D0.u8 == 0xff)
+			{
+				// Loop animation
+				char.animation.frame = 1
+				char.animation.sprite = compdrop[1]
+			}
+			else
+			{
+				// Advance to next frame
+				char.animation.sprite = D0.u8
+				++char.animation.frame
+			}
+		}
+		return
+	}
+	
+	base.CompetitionMode.Character.UpdateAnimation.Sonic_Knuckles()
+}
+
+
+
+//# address-hook(0x016fa8) end(0x016fec)
+function void fn016fa8()
+{
+	base.fn016fa8()
+	if (!competition_mode.active)
+		return
+	char.flags &= ~(char.flag.FACING_LEFT | char.flag.PUSHING)
+	
+	D0 = u8(knuckles.glide_direction + 0x18) >> 6
+	char.animation.sprite = (D0 % 2 != 0) ? 0x30 : 0x2f
+	if (D0 >= 2)
+		char.flags |= char.flag.FACING_LEFT
+}
+
+//# address-hook(0x016e10)
+function void fn016e10()
+{
+	if (!competition_mode.active)
+	{
+		base.fn016e10()
+		return
+	}
+	knuckles.glide_direction = 1
+	base.fn016e10()
+	if (D1.s16 != 0)
+	{
+		char.animation.frame++
+		if (char.animation.frame > 3)
+		{
+			char.animation.frame = 0
+			D1.u8 += char.animation.sprite
+			if (D1.u8 < 0x2c)
+				D1.u8 = 0x2e
+			if (D1.u8 > 0x2e)
+				D1.u8 = 0x2c
+			char.animation.sprite = D1.u8
+		}
+	}
+}
+
+//# address-hook(0x016efe) end(0x016f3c)
+function void fn016efe()
+{
+	base.fn016efe()
+	if (!competition_mode.active)
+		return
+	char.animation.timer += (char.animation.timer/2)
+	s8 sign = (char.flags & char.flag.FACING_LEFT) ? -1 : 1
+	if (knuckles.glide_direction == 0x08)
+	{
+		char.position.x.u16 += 2 * sign
+		char.position.y.u16 -= 7
+		char.animation.sprite = 0x2b
+	}
+	else
+	{
+		char.position.x.u16 += 2 * sign
+		char.position.y.u16 -= 2
+		char.animation.sprite = 0x31
+	}
+	if (knuckles.glide_direction == 0x0c)
+	{
+		knuckles.glide_direction = 0x10
+		char.position.y.u16 += 14
+		char.position.x.u16 += 6 * sign
+	}
+}
+
+//# address-hook(0x016890) end(0x016c78)
+//# translated(0x016f6c) end(0x016fa6)
+function void UpdateKnucklesGlideCollision()
+{
+	base.UpdateKnucklesGlideCollision()
+	if (competition_mode.active && char.animation.sprite == 0xb7) // too lazy to figure out a better solution
+		char.animation.sprite = 0x2c
+}
+
+//# address-hook(0x016e60)
+function void fn016e60()
+{
+	if (!competition_mode.active)
+	{
+		base.fn016e60()
+		return
+	}
+	u8 frame = char.animation.frame
+	base.fn016e60()
+	char.animation.frame = frame
+	if (char.state == char.state.ROLLING && char.jumping && competition_mode.active)
+	{
+		char.hitbox_extends.x = 3
+		char.hitbox_extends.y = 7
+	}
+}

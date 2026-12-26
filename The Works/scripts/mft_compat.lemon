@@ -1,0 +1,15 @@
+// Misc. Fixes and Tweaks compatibility
+// mainly by editing global variables it uses
+
+function void Init()
+{
+	// Main game options
+	//System.setGlobalVariableValueByName("Config_Robotnik_scared", 0) // panicked Eggman sprites (i changed my mind on including it in TW right now)
+	// Competition options
+	System.setGlobalVariableValueByName("MFT_CompetitionBox", 0) // Competition menu dropshadow
+	System.setGlobalVariableValueByName("Config_BPZ_trunkcolor", 0) // Balloon Park's elephant trunk blocks
+	System.setGlobalVariableValueByName("Config_BPZ_bumpersound", 0) // Balloon Park's bumper sound
+	System.setGlobalVariableValueByName("Config_BPZ_balloonsound", 0) // Balloon Park's balloon sound
+	
+	base.Init()
+}

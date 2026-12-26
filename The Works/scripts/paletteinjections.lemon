@@ -1,0 +1,364 @@
+global u8 TW_KNUCKLES_UW
+global u8 TW_GREEN_UW
+global u8 TW_SUPERPALETTE_UW
+
+/*
+function void UpdatePaletteEffects.SuperForm.originalVersion(u8 characterVersion)
+{
+	if (!(super.palettefx.state & 0x80) && super.palettefx.state >= 2 && characterVersion > 1)
+	{
+		if (characterVersion == 2) // tails
+		{
+			super.palettefx.timer.tails--
+			if (super.palettefx.timer.tails < 0)
+			{
+				UpdatePaletteEffects.SuperForm.applyGeneral(2, 0x003a8a)
+				
+				super.palettefx.timer.tails = 0x0b
+				if (super.palettefx.frame.tails >= 0x18 || super.palettefx.frame.tails < 0x06)
+					super.palettefx.frame.tails = (super.palettefx.frame.tails + 6) % 36
+				else if (super.palettefx.frame.tails > 0x06)
+					super.palettefx.frame.tails = max(s8(super.palettefx.frame.tails-6), 6)
+				
+				if (super.palettefx.frame.tails == 6)
+				{
+					super.palettefx.frame.tails = 0
+					UpdatePaletteEffects.SuperForm.applyGeneral(2, 0x003a8a)
+					super.palettefx.state = 0
+				}
+			}
+			return
+		}
+		u8 stateback = super.palettefx.state
+		super.palettefx.state = 0x80
+		base.UpdatePaletteEffects.SuperForm.originalVersion(characterVersion)
+		super.palettefx.state = stateback
+		return
+	}
+	base.UpdatePaletteEffects.SuperForm.originalVersion(characterVersion)
+}
+*/
+
+// underwater super forms ("original")
+function void UpdatePaletteEffects.SuperForm.applyGeneral(u8 characterVersion, u32 source)
+{
+	base.UpdatePaletteEffects.SuperForm.applyGeneral(characterVersion, source)
+	if (!TW_SUPERPALETTE_UW)
+		return
+	if (characterVersion == 1 && !(super.palettefx.state & 0x80) && level.water_present) // super/hyper sonic fadein
+	{
+		System.loadExternalPaletteData("tw_sonicfade_uw", super.palettefx.frame/6, 0x800000, 6)
+		u8 offset = getUnderwaterPaletteVariantByCurrentZone() <= 2 ? 0 : 3
+		for (u8 i = 0; i < 3; i++)
+			u16[0x802304 + i*2] = packColorExt(u32[0x800000 + (i+offset) * 4])
+	}
+	if (characterVersion == 0 && level.water_present) // hyper sonic
+	{
+		u8 frame = super.palettefx.frame/6
+		if (frame & 0x01)
+			return
+		frame = ((frame/2)+3) % 6
+		System.loadExternalPaletteData("tw_hypersonic_uw", frame, 0x800000, 6)
+		u8 offset = getUnderwaterPaletteVariantByCurrentZone() <= 2 ? 0 : 3
+		for (u8 i = 0; i < 3; i++)
+			u16[0x802304 + i*2] = packColorExt(u32[0x800000 + (i+offset) * 4])
+	}
+	if (characterVersion == 2 && level.water_present) // tails
+	{
+		u32 dest = 0x802350
+		System.loadExternalPaletteData("tw_supertails_uw", TW.TailsLines[super.palettefx.frame.tails/6], 0x800000, 3)
+		u16[dest + 0] = packColorExt(u32[0x800000 + 0 * 4])
+		u16[dest + 2] = packColorExt(u32[0x800000 + 1 * 4])
+		u16[dest + 6] = packColorExt(u32[0x800000 + 2 * 4])
+	}
+	if (characterVersion == 3 && level.water_present) // knuckles
+	{
+		u8 variant = getUnderwaterPaletteVariantByCurrentZone()
+		if (TW_KNUCKLES_UW)
+			variant /= 3
+		u32 dest = 0x802384
+		System.loadExternalPaletteData("tw_superknuckles_uw", TW.KnucklesLines[super.palettefx.frame/6], 0x800000, 18)
+		u8 offset = variant*3
+		if (!TW_KNUCKLES_UW)
+			offset += 3
+		for (u8 i = 0; i < 3; i++)
+			u16[dest + i*2] = packColorExt(u32[0x800000 + (i+offset) * 4])
+	}
+	if (characterVersion == 0xff && level.water_present)
+	{
+		source = UpdatePaletteEffects.SuperForm.getSuperSonicUnderwaterPalette()
+		copyMemory(0xfffff084, source + super.palettefx.frame, 6)
+		if (super.palettefx.frame < 36)
+		{
+			System.loadExternalPaletteData("tw_sonicfade_uw", super.palettefx.frame/6, 0x800000, 6)
+			u8 offset = getUnderwaterPaletteVariantByCurrentZone() <= 2 ? 0 : 3
+			for (u8 i = 0; i < 3; i++)
+				u16[0xfffff084 + i*2] = packColorExt(u32[0x800000 + (i+offset) * 4])
+		}
+	}
+}
+
+constant array<u8> TW.TailsLines = 
+{
+	0,
+	1,
+	2,
+	3,
+	2,
+	1,
+}
+constant array<u8> TW.KnucklesLines = 
+{
+	1,
+	2,
+	3,
+	4,
+	5,
+	4,
+	3,
+	2,
+	1,
+	0,
+}
+
+// underwater super tails (smooth)
+function void UpdatePaletteEffects.SuperForm.blendTails(u32 source1, u32 source2, u16 blendFactor, bool underwater)
+{
+	if (!underwater || !TW_SUPERPALETTE_UW)
+	{
+		base.UpdatePaletteEffects.SuperForm.blendTails(source1, source2, blendFactor, underwater)
+		return
+	}
+	
+	u8 line1 = TW.TailsLines[(super.palettefx.frame.tails/6)]
+	u8 line2 = TW.TailsLines[((super.palettefx.frame.tails/6)+1)]
+	System.loadExternalPaletteData("tw_supertails_uw", line1, 0x800000, 3)
+	System.loadExternalPaletteData("tw_supertails_uw", line2, 0x800012, 3)
+	u32 offset = getMainCharacter() * 0x40 + 0x300
+	u16[0x802010 + offset] = blendColorsPacked(packColorExt(u32[0x800012 + 0 * 4]), packColorExt(u32[0x800000 + 0 * 4]), blendFactor)
+	u16[0x802012 + offset] = blendColorsPacked(packColorExt(u32[0x800012 + 1 * 4]), packColorExt(u32[0x800000 + 1 * 4]), blendFactor)
+	u16[0x802016 + offset] = blendColorsPacked(packColorExt(u32[0x800012 + 2 * 4]), packColorExt(u32[0x800000 + 2 * 4]), blendFactor)
+}
+
+// underwater super tails fadeout (smooth)
+function void UpdatePaletteEffects.SuperForm.blendTails2(u32 source1, u32 source2, u16 blendFactor, bool underwater)
+{
+	if (!underwater || !TW_SUPERPALETTE_UW)
+	{
+		base.UpdatePaletteEffects.SuperForm.blendTails2(source1, source2, blendFactor, underwater)
+		return
+	}
+
+	System.loadExternalPaletteData("tw_supertails_uw", 3, 0x800000, 3)
+	u32 offset = getMainCharacter() * 0x40 + 0x300
+	u16[0x802010 + offset] = blendColorsPacked(u16[source1 + 0], packColorExt(u32[0x800000 + 0 * 4]), blendFactor)
+	u16[0x802012 + offset] = blendColorsPacked(u16[source1 + 2], packColorExt(u32[0x800000 + 1 * 4]), blendFactor)
+	u16[0x802016 + offset] = blendColorsPacked(u16[source1 + 6], packColorExt(u32[0x800000 + 2 * 4]), blendFactor)
+}
+
+// underwater knuckles/sonic palette effects (smooth)
+function void UpdatePaletteEffects.SuperForm.blendSonicKnux(u32 source1, u32 source2, u16 blendFactor, bool underwater)
+{
+	if (!underwater || !TW_SUPERPALETTE_UW)
+	{
+		base.UpdatePaletteEffects.SuperForm.blendSonicKnux(source1, source2, blendFactor, underwater)
+		return
+	}
+	if (source2 == 0x003aae + super.palettefx.frame || source1 == 0x802504) // knuckles
+	{
+		TW.KnucklesUWBlending(source1, blendFactor)
+		return
+	}
+	// super/hyper sonic logic
+	if (source2 != 0x003a42 + super.palettefx.frame) // run through base logic when not handling hyper cycling (because super and fade in/out already have underwater logic)
+		base.UpdatePaletteEffects.SuperForm.blendSonicKnux(source1, source2, blendFactor, underwater)
+	else // hyper sonic cycling (the fun part)
+		TW.HyperSonicUWBlending(blendFactor)
+}
+
+function void TW.HyperSonicUWBlending(u16 blendFactor)
+{
+	u16 color1 = 0x0eee
+	u16 color2 = 0x0eee
+	u8 frame = super.palettefx.frame/6
+	u8 nextFrame = ((super.palettefx.frame + 6) % 72)/6
+	if (nextFrame & 0x01)
+	{
+		color2 = 0
+		frame = ((frame/2)+3) % 6
+	}
+	else
+	{
+		color1 = 0
+		frame = ((nextFrame/2)+3) % 6
+	}
+	System.loadExternalPaletteData("tw_hypersonic_uw", frame, 0x800000, 6)
+	u32 address = 0x802004 + (getMainCharacter() * 0x40 + 0x300)
+	u8 offset = getUnderwaterPaletteVariantByCurrentZone() <= 2 ? 0 : 3
+	for (u8 k = 0; k < 3; k++)
+	{
+		if (nextFrame & 0x01)
+			color2 = packColorExt(u32[0x800000 + (k+offset) * 4])
+		else
+			color1 = packColorExt(u32[0x800000 + (k+offset) * 4])
+		u16[address + k*2] = blendColorsPacked(color1, color2, blendFactor)
+	}
+}
+
+function void TW.KnucklesUWBlending(u32 source1, u16 blendFactor)
+{
+	u8 variant = getUnderwaterPaletteVariantByCurrentZone()
+	if (TW_KNUCKLES_UW)
+		variant /= 3
+	u8 offset = variant*3
+	if (!TW_KNUCKLES_UW)
+		offset += 3
+	u32 address = 0x802004 + (getMainCharacter() * 0x40 + 0x300)
+	if (source1 == 0x802504) // fadeout
+	{
+		System.loadExternalPaletteData("tw_superknuckles_uw", 4, 0x800000, 18)
+		for (u8 k = 0; k < 3; k++)
+			u16[address + k*2] = blendColorsPacked(u16[source1 + k*2], packColorExt(u32[0x800000 + (k+offset) * 4]), blendFactor)
+	}
+	else // active update
+	{
+		u16 nextFrame = (super.palettefx.frame + 6) % 60
+		System.loadExternalPaletteData("tw_superknuckles_uw", TW.KnucklesLines[super.palettefx.frame/6], 0x800000, 18)
+		System.loadExternalPaletteData("tw_superknuckles_uw", TW.KnucklesLines[nextFrame/6], 0x800072, 18)
+		for (u8 k = 0; k < 3; k++)
+		{
+			u16 color1 = packColorExt(u32[0x800072 + (k+offset) * 4])
+			u16 color2 = packColorExt(u32[0x800000 + (k+offset) * 4])
+			u16[address + k*2] = blendColorsPacked(color1, color2, blendFactor)
+		}
+	}
+}
+
+global u8 TW_COMP_SS_GRAYS
+
+//# address-hook(0x00ab90) end(0x00af1c)
+function void CompetitionMode.StageSelect()
+{
+	if (TW_COMP_SS_GRAYS)
+	{
+		u16 numColors = System.loadExternalPaletteData("tw_paletteinjections", 0, 0x800000, 0x10)
+		for (u8 i = 0; i < numColors; ++i)
+		{
+			u32 rgba = u32[0x800000 + i * 4]
+			u16[0x20a59e + i * 2] = packColorExt(rgba)
+		}
+	}
+	else if (Mods.isModActive("mrgrassman14-misc-fixes-and-tweaks")) // i'm being evil and forcing the basegame palette issue if MFT is active
+		u16[0x20a5a2] = 0
+	base.CompetitionMode.StageSelect()
+}
+
+global u8 TW_COMP_CGZ
+
+//# address-hook(0x23a63c) end(0x23a686)
+//# alias(fn23a63c) deprecated
+function void InitLevelTiles.CompetitonModeLevel_shared()
+{
+	base.InitLevelTiles.CompetitonModeLevel_shared()
+	if (global.zone == 0x11 && TW_COMP_CGZ)
+	{
+		u16 numColors = System.loadExternalPaletteData("tw_paletteinjections", 1, 0x800000, 7)
+		for (u8 i = 0; i < numColors; ++i)
+		{
+			u32 rgba = u32[0x800000 + i * 4]
+			u16[0xfffffc50 + 0x80 + i * 2] = packColorExt(rgba)
+		}
+	}
+}
+
+global u8 TW_KNUCKLES_GLOBAL
+// Copying colors into the palette, such as AIZ Intro or Knuckles' global palette
+function void copyPaletteDataFromTable(u8 index, u16 ramAddress)
+{
+	u8 rawindex = index
+	if (index == 0x0a) // aiz intro palette, i think
+	{
+		for (u8 i = 0; i < 0x0f; ++i)
+			u16[0x0a8b3c + i * 2] = u16[0x0a8b9c + i * 2]
+	}
+	if (index == 0x3e) // LRZ3
+	{
+		for (u8 i = 6; i < 0x20; i++)
+			u16[0x0a9cfc + i * 2] = u16[0x0a96fc + i * 2]
+	}
+	if (index == 0x2b || index == 0x2c || index == 0x2d  || index == 0x2e || index == 0x31 || index == 0x32 || index == 0x39 || index == 0x3a) // water palettes. these are all the indexes that are tied to them
+	{
+		u8 variant = getUnderwaterPaletteVariantByCurrentZone()
+		u32 address = 0
+		System.loadExternalPaletteData("tw_paletteinjections", (variant/3)+2, 0x800000, 4)
+		if (TW_KNUCKLES_UW) // knuckles' reds.
+		{
+			address = 0x007a4a + global.zone * 6 // "A1" in Level.InitializeWater.Part2 for Knuckles palette injections
+			if (global.zone > 6) // normally not the case, so here is a fallback behavior (works for Chemical Plant)
+				address = variant/3 ? 0x007a50 : 0x007a4a // HCZ / AIZ
+			for (u8 i = 0; i < 3; i++)
+				u16[address + i*2] = packColorExt(u32[0x800000 + i*4])
+		}
+		
+		if (TW_GREEN_UW) // replace them green-looking underwater greens.
+		{
+			// inject the underwater green (global palette line version)
+			address = u32[0x0a872c + index * 8]
+			u16[address+0x0a] = packColorExt(u32[0x80000c])
+			
+			if (EXTENDED_CHARACTER_PALETTES) // inject the underwater green (extended character palettes version)
+			{
+				address = variant <= 2 ? 0x0a8c9c : 0x0a8e5c
+				u16[address+0x0a] = packColorExt(u32[0x80000c])
+			}
+		}
+	}
+	base.copyPaletteDataFromTable(index, ramAddress)
+	if (rawindex == 0x05 && isMainCharacter(CHARACTER_KNUCKLES) && TW_KNUCKLES_GLOBAL) // i needed rawindex because AIR modifies index when running through base code
+	{
+		u32 source = u32[0x0a8754]					// Something between 0x0a893c and 0x0a9d9c
+		u32 dest   = 0xffff0000 + u16[0x0a8758]		// Either 0xfffffc00 or 0xfffffc20
+		u16 bytes  = (u16[0x0a875a] + 1) * 4		// Can be 0x20, 0x60, 0x80 (referring to 16, 48 or all 64 palette entries)
+
+		dest += ramAddress - 0xfc00				// With this, dest can be changed to non-faded palette and/or secondary palette
+		copyMemory(dest, source, bytes)
+	}
+}
+
+//# address-hook(0x00796c)
+function void Level.InitializeWater.Part2()
+{
+	base.Level.InitializeWater.Part2()
+	// Copying Knuckles' colors into underwater palette
+	if (isMainCharacter(CHARACTER_KNUCKLES) && TW_KNUCKLES_GLOBAL)
+	{
+		A1 = 0x007a4a + global.zone * 6
+		if (global.zone > 6) // normally not the case, so here is a fallback behavior (works for Chemical Plant)
+			A1 = getUnderwaterPaletteVariantByCurrentZone()/3 ? 0x007a50 : 0x007a4a // HCZ / AIZ
+		copyMemory(0xfffff004, A1, 6)
+		copyMemory(0xfffff084, A1, 6)
+	}
+}
+
+function void loadCharacterPalette(u8 character, u32 targetAddress, u8 paletteVariant)
+{
+	base.loadCharacterPalette(character, targetAddress, paletteVariant)
+	if (EXTENDED_CHARACTER_PALETTES && character == CHARACTER_KNUCKLES && paletteVariant == 4 && global.zone == 6) // make LBZ underwater knuckles use the actual LBZ water palette in extended palette space
+	{
+		if (System.loadExternalPaletteData(getCharacterPaletteKey(character), paletteVariant, 0x800000, 0x20) != 0) // only do this if modded palettes aren't loaded (for obvious reasons)
+			return
+		copyMemory(targetAddress + 0x04, 0x007a6e, 6)
+	}
+}
+
+global u8 TW_ENDING_DOLPHINS
+// dolphins in the Sonic outro
+//# address-hook(0x05b11c) end(0x05b11c)
+function void fn05b11c()
+{
+	base.fn05b11c()
+	if ((objA0.flags38 & 0x80) == 0 || !TW_ENDING_DOLPHINS)
+		return
+	u16[0xfffffce0 + 0x12] = 0x0c42
+	u16[0xfffffce0 + 0x16] = 0x0800
+}

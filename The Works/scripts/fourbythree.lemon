@@ -1,0 +1,77 @@
+global u8 TW_FOURBYTHREE
+
+function void scriptMainEntryPoint()
+{
+	if (TW_FOURBYTHREE)
+		TW.fourByThreeSetup()
+	base.scriptMainEntryPoint()
+}
+
+function void EntryFunctions.dataSelect()
+{
+	if (TW_FOURBYTHREE)
+		TW.fourByThreeSetup()
+	base.EntryFunctions.dataSelect()
+}
+
+function void EntryFunctions.actSelectMenu()
+{
+	if (TW_FOURBYTHREE)
+		TW.fourByThreeSetup()
+	base.EntryFunctions.actSelectMenu()
+}
+
+function void EntryFunctions.competitionMode()
+{
+	if (TW_FOURBYTHREE)
+		TW.fourByThreeSetup()
+	base.EntryFunctions.competitionMode()
+}
+
+function void EntryFunctions.blueSphereGame()
+{
+	if (TW_FOURBYTHREE)
+		TW.fourByThreeSetup()
+	base.EntryFunctions.blueSphereGame()
+}
+
+function void EntryFunctions.levelSelect()
+{
+	if (TW_FOURBYTHREE)
+		TW.fourByThreeSetup()
+	base.EntryFunctions.levelSelect()
+}
+
+function void initializeMainGame()
+{
+	if (TW_FOURBYTHREE)
+		TW.fourByThreeSetup()
+	base.initializeMainGame()
+}
+
+function void TW.fourByThreeSetup()
+{
+	if (System.getGlobalVariableValueByName("screen_height") != 0) // just assuming it's because of Origins Screen Resolution...
+		return
+	Renderer.setScreenSize(320, 224)
+}
+
+function void SetResolution(bool enforceSafe)
+{
+	if (TW_FOURBYTHREE)
+	{
+		constant array<u16> preset_yres = // too lazy to make it dependent on OSR's built-in system, sorry
+		{
+			224, 240, 224, 240, 224, 240, 240, 224, 240
+		}
+		u8 preset = System.getGlobalVariableValueByName("res_preset")
+		System.setGlobalVariableValueByName("res_preset", 0)
+		if (preset != 0)
+			System.setGlobalVariableValueByName("screen_height", preset_yres[preset-1])
+		System.setGlobalVariableValueByName("screen_width", 320)
+		base.SetResolution(enforceSafe)
+		System.setGlobalVariableValueByName("res_preset", preset)
+		return
+	}
+	base.SetResolution(enforceSafe)
+}

@@ -1,0 +1,218 @@
+global u8 LBZ2_BRINGP2
+
+//# address-hook(0x08d2b6) end(0x08d33e)
+function void fn08d2b6()
+{
+	if (!LBZ2_BRINGP2)
+	{
+		base.fn08d2b6()
+		return
+	}
+	if (getSecondCharacter() != 0xff)
+		tails.respawn_counter = 0
+	D0 = u8[A0 + 0x29]
+	if (D0.u8 != 0)
+	{
+		u8[A0 + 0x29] = 0
+		if (getSecondCharacter() != 0xff)
+		{
+			if (D0.u8 & 0x01)
+			{
+				A1 = 0xffffb000
+				LBZ2.stopCharacterInEggmobile()
+				LBZ2.updatePlayerSpriteAndPos()
+				A1 = 0xffffb04a
+				LBZ2.checkForCutsceneStart()
+			}
+			if (D0 & 0x02)
+			{
+				A1 = 0xffffb04a
+				LBZ2.stopCharacterInEggmobile()
+				LBZ2.updatePlayerSpriteAndPos()
+				A1 = 0xffffb000
+				LBZ2.checkForCutsceneStart()
+			}
+		}
+		else
+		{
+			A1 = 0xffffb000
+			LBZ2.stopCharacterInEggmobile()
+			LBZ2.checkForCutsceneStart()
+		}
+	}
+	Enemy.DrawOrUnload()
+	if (objA0.update_address == 0x08d370)
+		return
+	A1 = 0xffffb000
+	LBZ2.checkJump()
+	A1 = 0xffffb04a
+	LBZ2.checkJump()
+}
+
+function void LBZ2.checkJump()
+{
+	u8 input = A1 == 0xffffb000 ? control.player1.pressed : control.tails.pressed
+	#if MISC_ACTIVE // fix for special MISC player 2s
+	if (A1 != 0xffffb000 && u8[A1 + 0x38] != CHARACTER_TAILS)
+		input = control.pad2 & 0xff
+	#endif
+	if (u8[A1 + 0x2e] != 0 && input & CONTROL_ABC)
+	{
+		playSound(SFX_JUMP)
+		objA1.position.y.u16 -= 4
+		objA1.velocity.y = -0x600
+		objA1.state = char.state.ROLLING
+		objA1.flags2a |= char.flag.IN_AIR
+		u8[A1 + 0x2e] = 0
+		u8[A1 + 0x40] = 0
+		u8[A1 + 0x2e] = 0
+		objA1.flags2a &= ~char.flag.ON_OBJECT
+	}
+}
+
+//# address-hook(0x08d506) end(0x08d520)
+function void fn08d506()
+{
+	base.fn08d506()
+	if (getSecondCharacter() == 0xff || !LBZ2_BRINGP2)
+		return
+	objA1.position.x.u16 += 4
+}
+
+//# address-hook(0x08d53e) end(0x08d556)
+function void fn08d53e()
+{
+	base.fn08d53e()
+	if (!LBZ2_BRINGP2)
+		return
+	A1 = 0xffffb04a
+	LBZ2.updatePlayerSpriteAndPos()
+}
+
+function void LBZ2.updatePlayerSpriteAndPos()
+{
+	objA1.state = char.state.RUNNING
+	if (A1 == 0xffffb000)
+	{
+		objA1.position.x.u16 = objA0.position.x.u16
+		objA1.position.y.u16 = objA0.position.y.u16 - 0x12
+	}
+	else
+	{
+		objA1.position.x.u16 = objA0.position.x.u16 - 8
+		objA1.position.y.u16 = objA0.position.y.u16 - 0x12
+	}
+	
+	D0 = u8[A1 + 0x38]
+#if STANDALONE
+	// Special treatment for Knuckles
+	if (D0 == CHARACTER_KNUCKLES)
+	{
+		objA1.animation.sprite = 0x56		// Knuckles' standing sprite
+		D0 = 0
+	}
+	else
+#endif
+	{
+		objA1.animation.sprite = u8[0x08d55c + D0.u16]		// Sonic/Tails' standing sprites
+	}
+
+	A2 = 0xffff0000 + u16[0x08d55e + D0.u16 * 2]
+	u8[A2] = 0
+	UpdatePlayer1SpritePatterns()
+}
+
+function void LBZ2.stopCharacterInEggmobile()
+{
+	if (u8[A1 + 0x2e] == 0)
+	{
+		objA1.render_flags &= ~render_flag.FLIP_X
+		u8[A1 + 0x0a] |= 0x80
+		objA1.velocity.x = 0
+		objA1.state = char.state.STANDING
+		objA1.flags2a &= ~char.flag.FACING_LEFT
+		objA1.flags2a |= char.flag.ON_OBJECT
+		u8[A1 + 0x2e] = (control_flag.DISABLE_INTERACTION | control_flag.DISABLE_ANIMATION | control_flag.DISABLE_UPDATE)
+	}
+}
+
+function void LBZ2.checkForCutsceneStart()
+{
+	if (u8[A1 + 0x2e] != 0)
+	{
+		A1 = 0xffffb000
+		for (u8 i = 0; i < getNumPlayers(); i++)
+		{
+			objA1.flags2a &= ~char.flag.ON_OBJECT
+			A1 += 0x4a
+		}
+		objA1.flags2a &= ~char.flag.ON_OBJECT
+		objA0.update_address = 0x08d370
+		objA0.velocity.y = -0x100
+		objA0.countdown_value = 0x3f
+		objA0.countdown_callback = 0x08d344
+
+		playSound(0xd0)
+
+		u8[0xfffff7ff] = 0xff
+		screenmover_target.right = 0x6000
+
+		// "spawnSimpleChildObjects(0x084b00)" replaced by:
+		spawnSimpleChildObjects(0x084a48, 1)		// Screen mover for the right border
+
+		// "spawnChildObjects(0x0681b4)" replaced by:
+		spawnChildObject(0x068062, 0x00, 30, 0)		// Egg Mobile exhaust flame
+
+		fn08d53e()
+
+		Game.startSkippableCutscene()
+	}
+}
+
+//# address-hook(0x08d370) end(0x08d384)
+function void fn08d370() // removing a call to the function that prevents Tails from dying, because he's not in any danger
+{
+	if (!LBZ2_BRINGP2)
+	{
+		base.fn08d370()
+		return
+	}
+	UpdateMovementStraightSimple()
+	fn08d506()
+	Object.CountdownAndTrigger()
+	fn08d53e()
+	Enemy.DrawOrUnload()
+}
+
+//# address-hook(0x08d47c) end(0x08d4c6)
+function void fn08d47c()
+{
+	base.fn08d47c()
+	if (objA0.position.x.u16 >= 0x4440 && getSecondCharacter() != 0xff && LBZ2_BRINGP2)
+	{
+		A1 = 0xffffb04a
+		objA1.velocity.x = -0x180
+		objA1.velocity.y = -0x600
+		objA1.state = char.state.ROLLING
+		objA1.flags2a |= char.flag.IN_AIR
+		u8[A1 + 0x2e] = 0
+		u8[A1 + 0x40] = 0
+	}
+}
+
+// throwing knuckles splash effect in here
+//# address-hook(0x0629a8) end(0x0629ba)
+function void fn0629a8()
+{
+	if (objA0.position.y.u16 >= water.height.current)
+		spawnChildObject(0x06a4c8, 0x06, 0, 0) // this is the water splash effect used by the HCZ1 miniboss
+	base.fn0629a8()
+}
+
+//# address-hook(0x06a504) end(0x06a518)
+function void fn06a504()
+{
+	if (objA0.subtype2c == 0x06) // keep the splash object at the water surface, because for some reason it only sets it once when spawning the object
+		objA0.position.y.u16 = water.height.current
+	base.fn06a504()
+}

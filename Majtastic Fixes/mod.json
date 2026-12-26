@@ -1,0 +1,115 @@
+{
+	"Metadata":
+	{
+		"Name": "Majtastic Fixes",
+		"UniqueID": "maj-nabbup-spritefixes",
+		"Author": "majunior & nabbup",
+		"Description": "An acquired taste is required to enjoy to the fullest extent",
+		"ModVersion": "2026 Holiday Special",
+		"GameVersion": "26.03.28.0"
+	},
+	"OtherMods": {
+		"nabbup-the-works": { "Priority": "Lower" },
+		"extra-character-framework": { "Priority": "Lower" },
+		"an-act-select-mod": { "Priority": "Lower" },
+	},
+	"Settings":
+	{
+		"tsfixes":
+		[
+			{
+				"InternalName": "mfdropdashsound",
+				"DisplayName": "Drop Dash Sound",
+				"Variable": "MF.DROPDASHSFX",
+				"DefaultValue": "0x01",
+				"Options":
+				{
+					"0x00": "Unchanged",
+					"0x01": "Custom (Matt)",
+					"0x02": "Custom (Sonic Stars)",
+					"0x03": "Sonic Mania/Sonic Origins"
+				}
+			},
+						{
+				"InternalName": "mftailsledge",
+				"DisplayName": "Tails Ledge Animations",
+				"Variable": "MF.TAILSLEDGE",
+				"DefaultValue": "0x01",
+				"Options":
+				{
+					"0x00": "2 frames, One state",
+					"0x01": "3 frames, Two states"
+				}
+			},
+			{
+				"InternalName": "mfshield",
+				"DisplayName": "Classic Shield",
+				"Variable": "MF.SHIELD",
+				"DefaultValue": "0x01",
+				"Options":
+				{
+					"0x00": "Vanilla",
+					"0x01": "New (Dithered)",
+					"0x02": "New (Translucent)",
+				}
+			},
+			{
+				"InternalName": "mfhczportrait",
+				"DisplayName": "Hydrocity Portrait",
+				"Variable": "MF.HCZPORTRAIT",
+				"DefaultValue": "0x01",
+				"Options":
+				{
+					"0x00": "Vanilla",
+					"0x01": "Refined"
+				}
+			},
+			{
+				"InternalName": "mflbzportrait",
+				"DisplayName": "Launch Base Portrait",
+				"Variable": "MF.LBZPORTRAIT",
+				"DefaultValue": "0x02",
+				"Options":
+				{
+					"0x00": "Vanilla",
+					"0x01": "Refined (Prototype)",
+					"0x02": "Refined (Final)"
+				}
+			},
+			{
+				"InternalName": "mfdezportrait",
+				"DisplayName": "Death Egg Portrait",
+				"Variable": "MF.DEZPORTRAIT",
+				"DefaultValue": "0x02",
+				"Options":
+				{
+					"0x00": "Vanilla",
+					"0x01": "Sonic 3C 0408",
+					"0x02": "Hybrid"
+				}
+			},
+			{
+				"InternalName": "mfcharportraits",
+				"DisplayName": "Sonic/Tails Portraits",
+				"Variable": "MF.CHARPORTRAITS",
+				"DefaultValue": "0x01",
+				"Options":
+				{
+					"0x00": "Vanilla",
+					"0x01": "Refined"
+				}
+			},
+			{
+				"InternalName": "mfsonicendpose",
+				"DisplayName": "Sonic/Tails Ending Poses",
+				"Variable": "MF.ENDPOSES",
+				"DefaultValue": "0x00",
+				"Options":
+				{
+					"0x00": "Prerendered",
+					"0x01": "Refined Vanilla Sprites"
+				}
+			}
+		]
+	}
+}

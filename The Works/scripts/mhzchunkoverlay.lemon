@@ -1,0 +1,45 @@
+global u8 TW_MHZ_GRASS
+
+//# address-hook(0x04e408) end(0x04e456)
+function void UpdateLevelDisplay()
+{
+	base.UpdateLevelDisplay()
+	if (global.zone != 0x07 || System.getGlobalVariableValueByName("lelCPZ.inCPZ") || !TW_MHZ_GRASS)
+		return
+	s16 px
+	s16 py
+	for (u16 i; i < u16[0xffff8000] * u16[0xffff8004]; ++i)
+	{
+		u16 chunkColumn = i % u16[0xffff8000]
+		u16 chunkRow    = (i / u16[0xffff8000]) & 0x1f
+
+		u32 chunkAddress = 0xffff0000 + u16[0xffff8008 + chunkRow * 4] + chunkColumn
+
+		bool canRender = true
+		{
+			if ((px - camera.foreground.x.u16) + 256 < 0 || (px - camera.foreground.x.u16) - 128 > getScreenWidth())
+				canRender = false
+			if ((py - camera.foreground.y.u16) + 256 < 0 || (py - camera.foreground.y.u16) - 128 > getScreenHeight())
+				canRender = false
+
+			if (canRender)
+				TW.renderMHZChunk(px, py, u8[chunkAddress])
+		}
+
+		px += 128
+		if (px >= (u16[0xffff8000] * 128))
+		{
+			px = 0
+			py += 128
+		}
+	}
+}
+
+function void TW.renderMHZChunk(s16 px, s16 py, u8 chunkType)
+{
+	if ((chunkType == 0x54 && level.scrolling_routine != 0x10) || ((chunkType == 0x4c || chunkType == 0x56) && level.scrolling_routine >= 0x10))
+		return
+	string key = stringformat("mhz_chunk_%02x", chunkType)
+	if (Renderer.hasCustomSprite(key))
+		Renderer.drawSprite(key, px, py, 0, (SPRITE_FLAG_PRIO | SPRITE_FLAG_WORLDSPACE), 0x8000)
+}

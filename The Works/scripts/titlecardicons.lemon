@@ -1,0 +1,85 @@
+global u8 TW_TITLECARD_STD
+global u8 TW_TITLECARD_SET
+global u8 TW_TITLECARD_SSZ
+global u8 TW_TITLECARD_ONEACT
+global u8 TW_TITLECARD_ACT3
+
+// i definitely overcomplicated this and it might be worth it to someone that i did it.
+// my head hurts
+
+function bool Standalone.onDrawVdpSpriteCompound(s16 px, s16 py, u8 size, u16 index, u16 renderQueue, u8 spriteCounter)
+{
+	if ((objA0.mapping_offset == 0x02ee10 && index == 0x8537) || (objA0.mapping_offset == 0x02f26a && index == 0x854a)) && (!TW.hasActNumber() || TW.inAct3()) && TW_TITLECARD_STD && (TW_TITLECARD_ONEACT || TW_TITLECARD_SSZ)
+	{
+		if (objA0.mapping_offset == 0x02f26a && (TW_TITLECARD_ONEACT < 2 || global.act.apparent == 2 || TW.inAct3())) || (TW.hasActNumber() && (global.act.apparent == 2 || !TW.inAct3() || TW_TITLECARD_ACT3 < 2)) || (TW_TITLECARD_ONEACT < 2 && !(objA0.mapping_offset == 0x02ee10 && TW_TITLECARD_ONEACT == 1) && !(global.zone == 0x0a && TW_TITLECARD_SSZ))
+			return base.Standalone.onDrawVdpSpriteCompound(px, py, size, index, renderQueue, spriteCounter)
+		if (objA0.mapping_offset == 0x02f26a) // level results version should have the word "zone" instead
+			Renderer.drawSprite("zoneicon_zone", px, py, 0, SPRITE_FLAG_PRIO, renderQueue)
+		return true
+	}
+	if ((objA0.mapping_offset == 0x02ee10 && index == 0x853d) || (objA0.mapping_offset == 0x02f26a && index == 0x8568)) && TW_TITLECARD_STD
+	{
+		string key
+		string variant = TW_TITLECARD_STD == 3 ? "s3c" : TW_TITLECARD_STD == 2 ? "s3u" : "tw"
+		// draw number
+		if (TW.hasActNumber() || (TW_TITLECARD_ONEACT < 2 && !(objA0.mapping_offset == 0x02ee10 && TW_TITLECARD_ONEACT == 1))) && !(objA0.mapping_offset == 0x02ee10 && global.zone == 0x0a && TW_TITLECARD_SSZ)
+		{
+			key = stringformat("zoneicon_act%d", global.act.apparent+1)
+			if (TW.inAct3())
+				key = TW_TITLECARD_ACT3 == 1 || global.act.apparent == 2 ? "zoneicon_act3" : "zoneicon_act2"
+			if (objA0.mapping_offset == 0x02f26a && (global.act.apparent != 2 && TW.inAct3() && TW_TITLECARD_ACT3 == 2)) || (TW.hasActNumber() && (global.act.apparent == 2 || !TW.inAct3() || TW_TITLECARD_ACT3 < 2)) || (TW_TITLECARD_ONEACT < 2 && !(objA0.mapping_offset == 0x02ee10 && TW_TITLECARD_ONEACT == 1))
+			{
+				if (Renderer.hasCustomSprite(key))
+					Renderer.drawSprite(key, px, py, 0, SPRITE_FLAG_PRIO, renderQueue)
+			}
+		}
+		// draw icon
+		key = stringformat("zoneicon_%s_%s", variant, getZoneInitials(global.zone))
+		if (TW_TITLECARD_SET == 1)
+			key = stringformat("zoneicon_%s_%s", variant, isSonicAndKnucklesZone() ? "mhz" : "aiz")
+		if (!Renderer.hasCustomSprite(key) || TW_TITLECARD_SET == 0)
+			key = stringformat("zoneicon_%s_aiz", variant)
+		if (TW_TITLECARD_SET == 2 && TW.inAct3() && global.act.apparent != 2) // full set needs to account for 
+		{
+			key = stringformat("zoneicon_%s", variant)
+			if (global.zone_act == 0x1600) // LRZ boss act
+				key = stringformat("%s_%s", key, getZoneInitials(0x09))
+			if (global.zone_act == 0x1700) // LRZ boss act
+				key = stringformat("%s_%s", key, getZoneInitials(0x0b)) // DEZ
+		}
+		if (global.zone == 0x0a && index == 0x853d) && TW_TITLECARD_SSZ // Sonic/Knuckles icons
+			key = global.act == 0 ? "zoneicon_sonic" : "zoneicon_knuckles"
+		if (Renderer.hasCustomSprite(key))
+			Renderer.drawSprite(key, px, py, 0, SPRITE_FLAG_PRIO, renderQueue)
+		return true
+	}
+	return base.Standalone.onDrawVdpSpriteCompound(px, py, size, index, renderQueue, spriteCounter)
+}
+
+function bool TW.hasActNumber()
+{
+	return !(global.zone == 0x0a || global.zone_act == 0x1601 || global.zone_act == 0x0c00)
+}
+
+function bool TW.inAct3()
+{
+	return (global.zone_act == 0x1600 || global.zone_act == 0x1700 || global.act.apparent == 2)
+}
+
+//# address-hook(0x02d9a0) end(0x02d9c6)
+function void fn02d9a0()
+{
+	if (TW.inAct3() && global.act.apparent != 2 && TW_TITLECARD_ACT3 == 2 && (TW_TITLECARD_ONEACT == 0 || TW_TITLECARD_ONEACT == 2))
+	{
+		UnloadObject()
+		return
+	}
+	if (TW_TITLECARD_STD && ((TW_TITLECARD_SSZ && global.zone == 0x0a) || ((TW_TITLECARD_ONEACT == 1 || TW_TITLECARD_ONEACT == 3) && (TW.inAct3() || !TW.hasActNumber()))))
+	{
+		objA0.update_address = addressof(TitleCard.TextElement.Update)
+		TitleCard.TextElement.Update()
+		return
+	}
+	base.fn02d9a0()
+}
+//TW_TITLECARD_SSZ

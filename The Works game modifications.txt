@@ -1,0 +1,224 @@
+-- THE WORKS - Sonic 3 A.I.R. --
+How much of an overhaul can just one mod do, huh?
+
+CREDITS:
+- Lead: nabbup
+- Primary programming: nabbup, AtomicRey
+    - Some bits of Sonic Origins code were referenced, decompiled by Jdaslepre (reformatted to 3AIR by nabbup)
+	- Tails' flight changes were based on equivalents in Sonic Mania Addendum, created by KiaraGale
+- Primary artists: nabbup, majunior, AtomiswaveLuhke
+- Assets created by external ROM hacks and 3AIR Mods:
+	- Sonic 3 Complete and Sonic 3 Unlocked (hack) developers (led by Tiddles and Liliam Bronze respectively): title card Zone icons and refinements used as a basis for The Works
+	- Vinnygar/Veenee: Origins-like versions of Marble Garden's spiked totems and the Gumball Machine's crank
+	- iCloudius: other various things from Origins Parity Galore reutilized in The Works
+	- SHC Staff: New SHC branding and groundwork for the edited animation (based on their revised ROM Hack splash screens from previous years)
+- Additional contributions: mayanodoesgames, PaperTriangle, LelJader, CancerEdition
+
+SECTIONS: Bugfixes - Adjustments - Enhancements
+
+-- 2026 HOLIDAY SPECIAL --
+
+BUGFIXES:
+- MOD BUG: Fixed Tails' flight exiting in Sonic Alone saves with 3AIR flight control in CNZ1 and MHZ1
+- Fixed explosion graphics loading into the Title Card at the last checkpoint in HCZ1 with 4:3 or Extended Camera
+- MOD BUG: Fixed Sonic's Dropdash not going away when damaged (or killed) by enemies
+- Fixed Flame Breath's hitbox going missing (and not finishing the flashing effect during the brief "hit stun") when the boss leaves during AIZ1's island torching sequence
+- MOD BUG: Fixed ECF characters' cameras when crouching while "Absolute Cinema" mod is active with the Smooth Landing Camera option enabled
+- Fixed Super Sonic's pushing animation potentially showing invalid frames
+- MOD BUG: Prevented some global code from running outside the gameplay mode to fix a few mod issues relating to the Title Screen
+- MOD BUG: Fixed a slight desync in position between the platform and the player(s) on it when the platform falls in LBZ2
+- MOD BUG: Fixed the new Drop Dash dust not being moved with horizontal stage looping (such as the AIZ2 bombing section before the boss or MHZ2's boss fight)
+- MOD BUG: Fixed Vanilla fade-ins not working correctly with Majtastic Fixes' custom portrait colors in Data Select
+- MOD BUG: Fixed Sandopolis Act 2's intro (entering the pyramid in Act 1) cutting to the full palette without a fade with Component-style fading
+- Fixed an AIR issue with Player 2's screen in Competition Mode where the background and foreground positions lag behind the objects, making it look strange when scrolling up/down
+- Camera locking timer from spindashing, dropdashing, and using the peelout resets when characters initialize to prevent incorrect positioning when the Act starts
+- MOD BUG: Component fade-ins on player palettes no longer compress custom palettes
+- MOD BUG: Fixed incompatibility where D.A. Garden Edition's new Bonus Stages break the game upon being brought back out to the stage you were in
+- MOD BUG: Attempted to fix issue with SSZ Eggrobo fall-in behavior where additional arms and legs end up being given to objects in the stage
+
+ADJUSTMENTS:
+- Adjusted MGZ spiral running behavior with the turning sprites, the camera adjusts itself slightly and the player should hopefully always look fine on top of the spinning top
+- Added options to change Flame Breath's exit in the AIZ1 island torching sequence to add its bouncing and to add in the Origins movement acceleration
+- Added a back arm object for Big Arm to look more natural
+- Adjusted layering on Big Arm's arms and hands to make more sense in the beginning and during the fight
+- Crouching and looking up can be done on objects while not standing still, matching behavior on normal ground
+- Flipping gravity or falling from a crumbling platform while performing a Spindash or Peelout no longer moves the player around if they happen to do that again after moving around previously
+- Reduced likelihood of getting temporarily stuck on spikes when getting hurt
+- The "Y" button no longer re-presses when cutscene skipping ends while you are holding Y, preventing accidental Super cancelling
+- Restored an audio channel in the vanilla drowning music with the Emulated soundtrack which is otherwise silent
+- The debris and Death Egg falling in the background of the LBZ2 outro don't scroll along with the camera anymore when the platform falls
+- Moved the falling debris and Death Egg in the LBZ2 outro's background to look nicer and work with widescreen better
+- Made it so both players can glide and climb as Knuckles at the same time in Competition Mode rather than only one being able to glide at a time
+- Overhauled the smoothened Slot Machine rotation to interpolate positions better and gave the blocks more angles for rotating
+- Adjusted the camera behavior in Competition Mode for fullscreen single player to feel more natural and like the normal zones
+- Lava Reef Zone's boss Act now uses the same color data for the stage as LRZ Act 2 rather than retaining a palette from a much earlier point of S&K development
+
+ENHANCEMENTS:
+- Added more visible hitbox variants with Dev Mode enabled
+- Added options for camera movement on the monkey bars/chains in Flying Battery to match the Genesis version or the Sonic 3 Unlocked behavior (as well as retaining the default 3AIR camera behavior)
+- Added a lot of options with the end of LBZ2
+  - The boss defeat sequence can be changed to the one from Sonic Origins as well as Sonic 3 Alone's (for Sonic and Tails' version of the fight) where the boss moves down off-screen instead of up
+  - For the Origins defeat sequence, a recreation of the rest of the level's outro cutscene from Origins can be used, including a fleeing Eggman
+  - The scene of the Death Egg crashing into a mountain on Angel Island can be enabled for any outro from LBZ2, with options to make it resemble Sonic Origins and Sonic 3 Complete
+- Added a new fade-in style that matches fade-outs as closely as possible (akin to Sonic 3 Unlocked's fixed fading and Sonic Forever's Modern-styled fading)
+  - The Component-style fading is now a legacy option for those that like the look still, the new style is recommended however
+
+-- SHC2026 RELEASE --
+
+BUGFIXES:
+- Super/Hyper and invincible states no longer lose their invulnerability when dying and bringing the player back in via Debug Mode
+- Fixed camera issues in the AIZ1 tree introduced with AIR's widescreen
+- Fixed potential issues with inconsistent conditions for skidding when moving to the right compared to moving to the left
+- Fixed the player hitbox being reset into the upright version when Roll Jump Lock is applied onto a jump
+- Fixed one frame issues with Checkpoints where the sparkles could use the wrong version of the graphic and the checkpoint top being misplaced and thus being "invisible"
+- Shield graphics and palette cyclings no longer update on the same frame as a level restart to prevent absurd visuals when restarting or going into a Bonus Stage
+- Debug Mode no longer makes the player temporarily disappear when entering/exiting the "object placement" mode
+- Attempted to fix collision corruption during the brief window of AIZ1 being completely covered in flames to load the burning section (interally Act 2)
+- Made the AIZ1 boss spawn even if in Debug Mode to prevent a softlock from it never spawning
+- Fixed very brief moments where the dry wall in the first HCZ1 geyser tunnel would not be colored properly on the edge of the screen
+- Fixed the HCZ1 boss's bubbles and the ones that take you into HCZ2 being incorrectly colored compared to standard bubbles produced by players and the stage
+- Attempted to fix an insanely rare softlock where the screen borders would not move outward (due to unknown circumstances corrupting values necessary to spawn screen border transitionings)
+- The HCZ2 boss no longer sets a color to a pure black which would otherwise be a very very dark gray in the global Sonic palette line
+- Attempted to fix bug where players would be pushed up by the HCZ2 outro geyser without being in the panicked hurt animation due to annoying code tidbits
+- Fixed Tails' flight carrying behavior when playing as Sonic alone being jittery and inconsistent with proper 2 Player behavior
+- Fixed potential scenarios that would mess with Sonic's animation when being dropped by Tails during flight assist
+- Attempted to patch out any scenarios characters could trigger dying from being offscreen during MGZ2's boss fight in the Sonic route
+- Spring graphics are now always loaded during the Gumball Machine bonus stage to ensure they're not invisible or corrupted visually
+- Fixed the exit sound from the Glowing Spheres bonus stage's beams not playing when rolling on a Glowing Sphere
+- Knuckles can now enter left-facing boost transporters in CNZ while gliding properly
+- CNZ's fans no longer have the possibility of having the player in the wrong orientation with the Corkscrew/"3D Run" state
+- Fixed junk tiles appearing briefly at the top of the screen when the LBZ2 boss platform falls down to transition into Mushroom Hill
+- Knuckles no longer uses an improper panicking animation in his LBZ2 route's Zone outro
+- Fixed a frame where a portion of FBZ2's main boss was invisible during its defeat sequence
+- Fixed a very small inconsistency in the timing of Sky Sanctuary's GHZ rematch where the Wrecking Ball would swing on the right half more than the left half
+- Fixed boss initialization not being done on one of Mecha's fights in Sky Sanctuary
+- Fixed a one frame bug in MHZ2's boss defeat sequence where the background could corrupt from switching back the tile loading method
+- Fixed visual bug during screen fadeouts where the Flying Battery in MHZ2's ending cutscene and Competition Mode's splitscreen wouldn't be set up correctly
+- Fixed potential game error from appearing from Rockn (the Sandopolis moving rock) turning around on ledges around the stage
+- Fixed certain scrolling effects partially messing up on the left edge of the screen when paused (AIZ1's flame screen wipe, LBZ1's crumbling tower, and LRZ2's tilting lava floor)
+- Fixed background scrolling during Chrome Gadget not being initialized correctly on occasion (and thus not scroll vertically at all with both screens visible)
+- Cancelling Super Tails (without Flickies) with smoothened palette blending no longer applies white onto the global palette temporarily
+- Fixed Super Sonic's Dropdash destroying all onscreen badniks
+- Fixed Super Sonic being able to Dropdash if able to use shield abilities with its respective setting in the 3AIR options
+- Fixed AIR inaccuracy with Competition Mode's character selection box lacking a shadowed palette effect on non-selected characters
+- Fixed desyncing in Competition Mode's menu scrolling between the character selection box and the zone options
+- Rings in Competition Mode have been updated to match their maingame counterparts in graphics and behavior more closely (previously missing correct graphics when dropped)
+- Fixed players' hitboxes when jumping and exiting Debug Mode's object placement state in Competition Mode
+- Fixed Death Egg Zone's badniks being miscolored in Debug Mode's object placement selections
+- Attempted to fix some instances of slipping and sliding still allowing the player to roll
+- Adjusted some path swapping in Desert Palace to make it possible to go backward in the loop
+- Fixed a single frame you could jump out of Spindashes and Peelouts without moving horizontally at all
+- Fixed strange instances of the Eggmobile flame graphic in the SSZ rematches where it would be on the wrong side of the Eggmobile on death while the flame is invisible
+- Repositioned Rockn's legs on one of its frames to flow with the rest of the animation better
+- https://youtu.be/1oQaeLYPy0A
+
+ADJUSTMENTS:
+- The mod includes a 4:3 screen size option for those who didn't have access to the sample mod from Eukaryot included in a few of 3AIR's active platforms example mods
+- Checkpoint sparkles do not unload from going offscreen anymore for the people who love to change their minds
+- Added a handler for player inputs to prioritize new inputs when conflicting d-pad inputs (Left/Right or Up/Down) are held
+- Clear saves can enter AIZ1 without needing to select it by pressing A or START
+- Portrait art (for Zones and completed save art) in Data Select fade in as the rest of the screen does
+- Knuckles' reds can be reinserted into the global palette, letting various things in the stage take on the red coloration they would in the Genesis version such as monitor icons and Flickies
+- The red/green coloration on the drowning countdown's numbers can be changed to the Ring colors as they match Sonic 1/2 closer that way
+- Super/Hyper forms can automatically be cancelled on death/drown much like they are in the Retro Engine Sonic games
+- Cancelling Super/Hyper forms have adjusted animation behavior to try to minimize player animations completely resetting
+- The Hyper Dash screen flashing now affects above and below water consistently, the fading was one frame ahead underwater in vanilla AIR
+- Player palettes are now correctly affected underwater by the flash from an underwater Lightning Shield
+- The players move closer towards the screen borders (and they are now consistent in distance from the border on the left and right side). This causes a few interesting behavior changes, not a bad thing though.
+- Players are given the option to be able to stand in front of Springs without being pushed away (though this can mess with level design when Springs are lodged into walls, like in the start of ICZ1)
+- Players in the lifted state (like the underwater geyser tunnels in HCZ) no longer flip depending on facing to the left
+- Walking and running animations no longer reset animation progress when dropping from level terrain
+- Automated P2 behavior has been tweaked to be less likely to move in front of P1 when both are walking in the same direction to prevent smaller annoyances
+- Made Tails' Tails visible during his ledge animation
+- Tails' namesakes now use the same animation data when looking up as when standing or crouching to fix it resetting animation progress
+- Knuckles' palette no longer loads into the stage palette during cutscenes, with fixes to account for any changes that brought such as the Launch Base bomb that gets thrown.
+- Knuckles' original cutscene colors can be loaded into his color palette when in cutscenes as Sonic and Tails
+- The lit fuse on the bomb in Knuckles' AIZ intro now lowers for its imminent explosion
+- Monkey Dude/Saruder's coconut-less hand now flips accordingly whether the badnik is facing left or right
+- The ferns in AIZ1 have a distinct red when below water, similar to Sonic Origins
+- Adjusted the bounds the players move around the AIZ1 tree to prevent sprites from peeking out the sides
+- The crushing spikes in AIZ1's burning section can be made slightly more lenient to allow rolling under as Sonic and Knuckles (akin to Sonic Origins)
+- The camera locks vertically in the AIZ1 boss to match other bosses in the game
+- Stage looping in Angel Island Zone Act 2 (during the bomb dropping until the waterfall where the boss begins) has been adjusted to prevent jittering as much as possible
+- HCZ1's first pool area has the option to use a mix of the normal water with the dry palette (akin to the Sonic 3 Unlocked hack)
+- Adjusted conditions for the HCZ1 tiles to stop animating to account for widescreen better
+- Players animate their panicked sprites when pushed out of level terrain by HCZ's geysers
+- Players' drowning state gets prevented sooner when being carried in certain vertical geyser segments in HCZ to reduce drowning possibility
+- Added an option to configure conditions for the Jawz badnik (in HCZ2) releasing an animal
+- Bubbles and Pointdexter can be attacked when normally harmful if the player is in invulnerable/invincible states
+- MGZ2's background in Sonic and Tails' boss route no longer takes away the automatic cloud scrolling
+- Various spots in the game have had adjustments made to move afterimages along with the player (such as in IceCap or Carnival Night Act 1 when running to respective minibosses' arenas)
+- Knuckles is now able to cling onto walls in the Carnival Night Zone Act 1 miniboss arena
+- Knuckles' glide and Tails' Flight now cancel when bouncing on CNZ triangle bumpers or being transported upwards in that one object in CNZ
+- CNZ2's boss uses a consistent timer when defeated so you do not have to wait for the boss to be done with certain attacks (because of a change AIR made) before he starts fleeing
+- P2 now cannot activate cup elevators in LBZ without P1 being in them, like Sonic Origins
+- P1's controls lock when in the final cup elevator of LBZ1, to prevent issues from them jumping out just before the cutscene begins
+- Eggman is now rendered in front of the boxes in LBZ1 when he flees offscreen during the Act's boss
+- P2 can ride in the Eggmobile alongside P1 to the second boss of LBZ2 when the option for it is enabled, rather than standing back on the ledge in vanilla AIR
+- Knuckles now spawns a splash effect in the water when he falls in since he is visible in widescreen
+- Tweaked behaviors with the LBZ screw platforms to make it less jarring when moving between multiple instances of the screw platform object strung together
+- LBZ2's spin launcher object has reworked logic to refine its collision and behaviors
+- LBZ2's background continues to animate as the scene transitions into Mushroom Hill Zone
+- FBZ's spiked balls that rotate in a circle no longer collide with the player, and damage can no longer be avoided via wielding any Shield
+- FBZ's sky palette can be adjusted to remove strange color issues
+- FBZ's propellers can optionally be given fan attributes like Sonic Mania (where the topmost blades can lift the players up)
+- FBZ's propeller blade poles have been adjusted to invoke better limits on how far up/down the players cam move on the poles
+- Adjusted bounding boxes on FBZ2's main boss to reduce popin
+- Eggman/Eggrobo's head switches to the standard one when he comes back up during the FBZ2 main boss defeat sequence rather than always using the frontward angled sprites
+- Sky Sanctuary's intro cutscene can be skipped with the START button once the players drop from the teleporter
+- Eggrobos in Sky Sanctuary are able to fall in on-screen like Sonic Origins to better account for widescreen and quick player movements to reach where they would spawn off-screen if enabled in options
+- Restored Genesis dashing velocities in Doomsday Zone (so slow in AIR...)
+- Balloon Park's bumpers and elephant trunk blocks can be given Knuckles' reds separately, as the Genesis version gave the bumpers the Knuckles reds where Sonic's blues would be
+- Entering Debug Mode in the Slot Machine bonus stage resets its rotation so the player can move without losing their mind on how to control their movement
+- The hurt and dead states are valid states for flipping gravity with Debug Mode now
+- Inputs on Level Select do not get dropped on occasion anymore
+- Stage looping in Competition (vertically and horizontally) has been tweaked to flow better visually in widescreen by rendering objects in extra positions in addition to where they normally are
+
+ENHANCEMENTS:
+- Included a refreshed SHC intro based on the 2026 logo and revised ROM hack implementations
+- Screen fading can be made to match how Palette-defiant/"Component" sprites fade in to make each color fade in at the same rate
+- Title Cards can optionally have Zone-dependent graphics behind the Act number, featuring custom sprites alongside those from Sonic 3 Complete and the in-development Sonic 3 Unlocked hacks
+  - "Boss acts" which hold Lava Reef's and Death Egg's last bosses of their Zones can be referred to as Act 3, when using the new Zone-dependent Title Card graphics (or just have their Act number removed entirely for the Title Cards)
+  - Unused icons from Sonic 3 Complete are put to use with Hidden Palace and The Doomsday if Act number-less Title Cards are enabled to use Zone icons still
+- Ring counter can optionally be tallied up along with the Ring bonus during level results to make it less jarring when it resets with the next level
+- Bosses can optionally now display the 1000 point popup like badniks on defeat
+- Some badniks, bosses, and other elements can now produce particles when destroyed which otherwise didn't
+- CNZ's balloons change behavior dependent on water height instead of using predetermined subtypes, and can optionally grant points on pop
+- Players can optionally use shortened hitboxes when crouching or Spindashing instead of their default hitboxes
+- Unused sparks can optionally be restored for Super forms being initiated
+- Hyper Knuckles has been given Hyper Sonic's sparks since his Super form also takes from Sonic
+- Tails may now receive the Super and Hyper sparks that Sonic has depending on active settings. (Hyper Sparks and Super Flickies may be unstable for object limits)
+- Knuckles' underwater colors and the green all players use can be adjusted to match their above-water equivalents and other underwater player colors more closely
+- Super Flickies, Super/Hyper Tails, Super/Hyper Knuckles, and Hyper Sonic can now have custom underwater colors
+- Sonic can optionally retain his Dropdash when bouncing off of certain breakable objects like he can in Sonic Mania and Sonic Origins
+- Sonic's Dropdash dust from Sonic Mania Plus can be used to replace the reused Spindash dust when landing on the ground
+- Tails' flight controls have been reworked, to allow for the descent from Superstars, and to let the player hold jump instead of mashing if either options are enabled
+- The vanilla Tails assist option in 3AIR can also be applied to all forms of Tails flight to make it consistent amongst the game how it controls
+- Sonic and Tails have different intros to Angel Island when playing as them separately, surfboarding and flying the Tornado on his own respectively
+- Monkey Dude/Saruder can move up/down smoothly like he does in Sonic Mania and Sonic Origins when enabled in the options
+- HCZ1's miniboss (Big Shaker) can be given an adjusted underwater palette, in addition to having the option to flash underwater to match its behavior with Sonic Origins
+- Picky (the pig animal buddy) can now be set to appear in certain Zones
+- Eggrobo can now be seen replacing all instances of Eggman in the vanilla game as Knuckles (with a built in system to let others have them too)
+- A few sounds have been added around parts of the game where they were previously lacking (Optional, to be expanded into its own mod in the future...)
+- You can now see how many Rings you need to get a Continue in the Slot Machine bonus stage
+- Icons on the Slot Machine can have enhanced visuals (taken the Sonic 3 prototype and Sonic Origins)
+- Rotation in the Slot Machine bonus stage can be switched between the Genesis version's choppy rotation, AIR's extended rotation, and an experimental smoothened option to make it update on every frame
+- Ring bubbles in the Glowing Spheres bonus stage can now display the amount of Rings they provide as they rise in the stage
+- MGZ's spinning Spike totems graphics can be swapped out with the smoothened equivalent from Sonic Origins with its respective option
+- MGZ's spiral halls accessible with the Spinning Top can have the players spin around, much like Sonic Origins
+- The Gumball Machine's crank rotation can similarly be smoothened out when enabled in the mod options
+- MHZ1's boss (Heyho) can be given its defeat sequence from Sonic Origins where it turns to the front and blows up into bits instead of remaining static and vanishing after a little bit
+- Various tiles in Mushroom Hill Zone can have tiles overlaid to hide coloring mistakes from Genesis palette limitations (Optional to maximize game performance)
+- Mushroom Hill Zone's weather palettes in Act 2 fade between each other when moving throughout the stage to work better in widescreen
+- The mole pilot of the Flying Battery can be recolored to match the standard ones seen throughout the Zone, akin to Sonic Origins
+- The players can now jump into the start of FBZ, with styles to match Sonic Origins and Sonic 3 Complete's Original Zone Order intro
+- Eggman's unused face when swinging during FBZ2's main boss can now be restored
+- FBZ2's main boss can optionally shimmy up and down while moving towards the player, like in Sonic Origins
+- The door kicked down in FBZ2's outro rotates when 3AIR's smoothened player rotation is enabled
+- The GHZ boss rematch in Sky Sanctuary has a new visual for the Wrecking Ball to match Sonic Origins, based on the Sonic 1 mobile port with it swinging around with angled sprites and a shine overlay.
+- Competition Mode has been overhauled, allowing for character abilities with Sonic and Knuckles from the main game and an extended screen space for single player (not upscaled like Sonic Origins)
+- Restored the unused Title Cards in Competition Mode as an option
+- Characters in Competition Mode now have similar rendering to the main game to allow new sprites to be used for them, and to allow for Smooth Rotation
+- Tails' namesake no longer disappear as he jumps off of the Tornado in his ending and no longer use ROM graphics in the Slot Machine bonus stage
+- Dolphins in the ending can be given a wider set of colors to make use of otherwise duplicate colors in the palette
+- Competition Mode's grayscaled Zone art in the menus can now have a better color in substitution of an empty entry used by all Zone menu art to match the grayscale color brightness progression better

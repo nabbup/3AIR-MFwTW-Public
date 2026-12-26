@@ -1,0 +1,31 @@
+global u8 TW_COMP_TITLECARD
+//# address-hook(0x02d6a6) end(0x02d768)
+function void TitleCard.Init()
+{
+	if (global.zone >= 0x0e && global.zone <= 0x12 && TW_COMP_TITLECARD)
+	{
+		// 3AIR left partial code intact for the Comp title cards, setting that up here
+		u8[A0 + 0x45] = 0xff
+		objA0.countdown_value = 0x5a
+		objA0.value32 = 0
+		u8[A0 + 0x48] = 0xff
+		objA0.base_state += 2
+		return
+	}
+	base.TitleCard.Init()
+}
+
+//# address-hook(0x02d9cc)
+function void TW.CompTitleCard() // the game looks for the address 0x02d9cc when running through the Comp title card setup
+{
+	if (TW.competitionFullScreen()) // make it look nicer in full screen by pushing it down
+		objA0.position.y.u16 = getScreenHeight()
+	
+	if (objA0.position.x.u16 < getScreenWidth()*2)
+		objA0.render_flags = render_flag.VISIBLE
+	else
+		objA0.render_flags = 0
+	TitleCard.TextElement.Update() // just run through the standard text element updating so it slides in/out accordingly
+}
+
+// rendering is in comp.lemon now

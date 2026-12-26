@@ -1,0 +1,13 @@
+{
+	"aiz_surfboard_0x00":  { "File": "surfboardmisc.bmp", "Rect": "32,16,64,24", "Center": "32,12" },
+	"aiz_surfboard_0x01":  { "File": "surfboardmisc.bmp", "Rect": "104,16,40,56", "Center": "20,28" },
+	"aiz_surfboard_0x02":  { "File": "surfboardmisc.bmp", "Rect": "152,16,24,64", "Center": "12,32" },
+	"aiz_surfboard_0x03":  { "File": "surfboardmisc.bmp", "Rect": "184,16,56,40", "Center": "28,20" },
+	"aiz_surfboard_splash_0x00":  { "File": "surfboardmisc.bmp", "Rect": "16,96,56,16", "Center": "0,16" },
+	"aiz_surfboard_splash_0x01":  { "File": "surfboardmisc.bmp", "Rect": "80,96,56,16", "Center": "0,16" },
+	"aiz_surfboard_splash_0x02":  { "File": "surfboardmisc.bmp", "Rect": "144,96,56,24", "Center": "0,24" },
+	"aiz_surfboard_splash_0x03":  { "File": "surfboardmisc.bmp", "Rect": "208,96,56,24", "Center": "0,24" },
+	"aiz_surfboard_splash_0x04":  { "File": "surfboardmisc.bmp", "Rect": "272,96,56,24", "Center": "0,24" },
+	"aiz_surfboard_splash_0x05":  { "File": "surfboardmisc.bmp", "Rect": "336,96,56,16", "Center": "0,16" },
+	"aiz_surfboard_splash_0x06":  { "File": "surfboardmisc.bmp", "Rect": "400,96,56,8", "Center": "0,8" }
+}

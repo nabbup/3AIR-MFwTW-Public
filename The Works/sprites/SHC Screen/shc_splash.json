@@ -1,0 +1,5 @@
+{
+	"2026_shc_splash_frame_00": { "File": "shc_splash.bmp", "Rect": "0,0,320,240", "Center": "160,120" },
+	"2026_shc_splash_frame_01": { "File": "shc_splash.bmp", "Rect": "320,0,320,240", "Center": "160,120" },
+	"2026_shc_splash_frame_02": { "File": "shc_splash.bmp", "Rect": "640,0,320,240", "Center": "160,120" }
+}

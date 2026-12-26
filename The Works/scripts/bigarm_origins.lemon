@@ -1,0 +1,705 @@
+global u8 TW_BIGARMS_DEFEAT
+// 0: vanilla
+// 1: S3A
+// 2: origins (no outro)
+// 3: origins (w/ outro)
+
+//# address-hook(0x0749ec) end(0x074a0e)
+function void fn0749ec() // spawn an additional arm cannon for the back arm
+{
+	if (objA0.subtype2c == 0x00)
+	{
+		base.fn0749ec()
+		spawnChildObject(0x0749d0, 0x02, 0, 0)
+		u16[A1 + 0x46] = u16[A0 + 0x46]
+		// still provide access to THIS object for THAT object
+		u16[A1 + 0x44] = A0.u16
+		// doing it again but for the sole purpose of having the front arm layer in front of the player but behind the hand without explosions getting put behind
+		spawnChildObject(0x0749d0, 0x04, 0, 0)
+		u16[A1 + 0x46] = u16[A0 + 0x46]
+		// still provide access to THIS object for THAT object
+		u16[A1 + 0x44] = A0.u16
+		return
+	}
+	setupObjectAttributesFull(0x0750ce)
+
+	A1 = 0xffff0000 + u16[A0 + 0x46]
+	u16[A1 + 0x44] = A0.u16
+	u8[A0 + 0x42] = objA0.subtype2c == 0x02 ? 0xf4 : 0x14
+	u8[A0 + 0x43] = 0xfa
+	objA0.sprite_priority += 0x80
+}
+
+//# address-hook(0x074afa) end(0x074b2e)
+function void fn074afa()
+{
+	base.fn074afa()
+	if (objA0.subtype2c == 0)
+		objA0.sprite_priority += 0x80
+}
+
+//# address-hook(0x0749d0) end(0x0749e0)
+function void fn0749d0() // arm "cannon"
+{
+    if (TW.retainBigArms(false))
+	{
+		if (objA0.subtype2c == 0x04)
+			objA0.subtype2c = 0
+		A2 = 0x360b08
+		fn084d78()
+		DrawObject()
+        return
+	}
+	if (objA0.subtype2c == 0x04 && objA1.base_state != 0x06 && objA0.sprite_priority != 0x80) // relayer the freakin arm to match the hand's priority
+		objA0.sprite_priority = 0x80
+	
+    base.fn0749d0()
+}
+
+//# address-hook(0x074a3e) end(0x074a94)
+function void fn074a3e()
+{
+	if (objA0.subtype2c == 0x04) // high prio version of front arm
+	{
+		if (u8[A1 + 0x2a] & 0x80) // accounting for non-Origins behavior
+			objA0.subtype2c = 0
+		fn084b82()
+		A1 = 0xffff0000 + u16[A0 + 0x44]
+		u8[A0 + 0x3c] = u8[A1 + 0x3c] // so it can keep track of how far in it is into the "reaching to grab P1" animation when defeated
+		objA0.position.x.u16 = objA1.position.x.u16
+		objA0.position.y.u16 = objA1.position.y.u16
+		return
+	}
+	u8 flags38backup = objA1.flags38
+	if (objA0.subtype2c == 0x02) // back arm
+	{
+		objA1.flags38 |= 0x04 // flag for moving the arms up/down? it shouldn't apply to the back arm anyway
+		A1 = 0xffff0000 + u16[A0 + 0x44]
+		u8[A0 + 0x3c] = u8[A1 + 0x3c]
+	}
+	base.fn074a3e()
+	objA1.flags38 = flags38backup
+}
+
+//# address-hook(0x01040c) end(0x01041c)
+function void AddAsDynamicObject() // the extra arms don't do well with hitbox management so this is the easiest way to handle that, i believe.
+{
+	if (objA0.update_address == 0x0749d0 && objA0.sprite_priority != 0x80)
+	{
+		objA0.collision_attributes = 0
+		return
+	}
+	base.AddAsDynamicObject()
+}
+
+//# address-hook(0x074ad0) end(0x074af4)
+function void fn074ad0() // chain connecting cannon to body
+{
+    if (TW.retainBigArms(false))
+	{
+		A2 = 0x3629a0
+		fn084d78()
+		DrawObject()
+        return
+	}
+    base.fn074ad0()
+}
+
+//# address-hook(0x074b3c) end(0x074b70)
+function void fn074b3c() // hands
+{
+    if (TW.retainBigArms(true))
+	{
+		MoveAndFlipWithParent()
+		DrawObject()
+        return
+	}
+	if (objA0.subtype2c == 0 && objA1.base_state != 0x06 && objA0.sprite_priority != 0x80)
+		objA0.sprite_priority = 0x80
+    base.fn074b3c()
+}
+
+//# address-hook(0x074b76) end(0x074b98)
+function void fn074b76() // something else with the hands?
+{
+    if (TW.retainBigArms(true))
+	{
+		MoveAndFlipWithParent()
+		DrawObject()
+        return
+	}
+    base.fn074b76()
+}
+
+//# address-hook(0x074bd8) end(0x074bfa)
+function void fn074bd8() // flame
+{
+	if (TW.retainBigArms(false))
+	{
+		MoveAndFlipWithParent()
+		if ((global.framecounter & 0x01) == 0)
+			DrawObject()
+		return
+	}
+	base.fn074bd8()
+}
+
+function bool TW.retainBigArms(bool use44)
+{
+	A1 = 0xffff0000 + (use44 ? u16[A0 + 0x44] : u16[A0 + 0x46])
+	if (u8[A1 + 0x2a] & 0x80)
+	{
+		objA0.flags38 = objA1.flags38
+		if (!(objA0.flags38 & 0x40) && TW_BIGARMS_DEFEAT >= 2) // new flag
+			return true
+	}
+    return false
+}
+
+//# address-hook(0x0746d8) end(0x0746ee)
+function void fn0746d8()
+{
+	DrawObject() // because of course it's not visible this frame
+	objA0.box_size.y = 0x30 // for moving down so the dome stays visible
+	if (TW_BIGARMS_DEFEAT < 2)
+	{
+		base.fn0746d8()
+		return
+	}
+	
+	objA0.update_address = 0x0746f4
+	objA0.animation.sprite = 5
+	objA0.flags38 |= 0x40 // release the arms (new flag)	
+	// another origins port
+	s32 distCen = u32(objA0.position.x.u16) - camera.position.x.u16 - getScreenCenterX() // RSDK: (this->position.x >> 16) - screenInfo->position.x - screenInfo->center.x;
+	objA0.velocity.x = (abs(distCen) << 8) / 53 // RSDK : (abs(distCen) << 16) / 53
+	if ((objA0.position.x >> 16) > camera.position.x.u16 + getScreenCenterX())
+		objA0.velocity.x = -objA0.velocity.x
+	
+	objA0.velocity.y = -0x500
+}
+
+//# address-hook(0x0746f4) end(0x074734)
+function void fn0746f4()
+{
+	if (TW_BIGARMS_DEFEAT < 2)
+	{
+		base.fn0746f4()
+		if (TW_BIGARMS_DEFEAT == 1 && camera.position.y.u16 >= 0x0500) // S3A
+		{
+			objA0.position.y.u16 += 2
+			if (objA0.position.y.u16 < camera.position.y.u16 + getScreenHeight() + 0x28)
+				return
+			objA0.position.y.u16 = camera.position.y.u16 - 0x40
+			base.fn0746f4()
+		}
+		return
+	}
+	moveWithGravity(0x38)
+	if !(objA0.flags38 & 0x10)
+	{
+		CheckGroundCollision()
+		if (D1.s16 <= 14 && objA0.velocity.y > 0)
+		{
+			objA0.position.y.u16 -= D1.s16/4
+			objA0.velocity.x >>= 1
+			objA0.velocity.y = -0x300
+			camera.screenshake.state = 0x14
+			playSound(0x6e)
+			u8[0xfffffa88] = 0
+			if (TW_BIGARMS_DEFEAT == 3)
+			{
+				Game.startSkippableCutscene()
+				objA0.flags38 |= 0x01 // just stop explosion sounds from robotnik
+				spawnSimpleChildObjects(0x072d24, 2)
+				if (allocDynamicObjectStd())
+					objA1.update_address = makeCallable(TW.LBZ2ControlHandler)
+			}
+			objA0.animation.sprite = 5
+			objA0.flags38 |= 0x10
+			spawnChildObject(0x074d14, 0x00, -12, -44)
+			spawnChildObject(0x074d14, 0x02, 20, -44)
+			spawnChildObject(0x074d14, 0x04, 44, -24)
+			spawnChildObject(0x074d14, 0x06, -12, -4)
+			spawnChildObject(0x074d14, 0x08, 20, -4)
+			System.setGlobalVariableValueByName("altlbz2cs.fadeadjust", 1)
+		}
+	}
+	
+	if (objA0.position.y.u16 < camera.position.y.u16 + getScreenHeight() + 0x28)
+	{
+		DrawObject()
+		return
+	}
+	objA0.position.y.u16 = camera.position.y.u16 - 0x40
+	base.fn0746f4()
+}
+
+function void playSound(u8 soundId) // add a flag for LBZ2 boss explosions to not play their sound after boss lands on platform to make it less irritating on the ears
+{
+	if (objA0.update_address == 0x083f68)
+	{
+		A1 = 0xffff0000 + u16[A0 + 0x46]
+		u32 parent = objA1.update_address
+		A1 = 0xffff0000 + u16[A1 + 0x46]
+		if ((objA1.flags38 & 0x01) && parent == 0x083e4c && objA1.update_address == 0x0746f4)
+			return
+	}
+	base.playSound(soundId)
+}
+
+//# address-hook(0x072d92) end(0x072de4)
+function void fn072d92()
+{
+	base.fn072d92()
+	if (objA1.update_address == 0x072dea)
+		objA1.position.x.u16 += getScreenExtend() + 0x30 //(TW_BIGARMS_DEFEAT == 3 ? 0x30 : 0)
+}
+
+// cutscene bullshit
+//# address-hook(0x072b46) end(0x072b94)
+function void fn072b46()
+{
+	if (TW_BIGARMS_DEFEAT != 3)
+	{
+		base.fn072b46()
+		return
+	}
+	UnloadObject()
+	Kosinski.addToDMAQueue(0x37921c, 0x95c0)		// Death Egg falling in the distance
+	objA0.flags38 |= 0x20	// Stop explosions (and especially the sound effects) now already
+}
+
+function void TW.LBZ2ControlHandler()
+{
+	player1.control_override = 0xff
+	player2.control_override = 0xff
+	control.player1 = 0
+	control.tails = 0
+	A1 = 0xffffb000
+	u16 anchorX = 0
+	u8 playersStopped = 0
+	for (u8 i = 0; i < getNumPlayers(); i++)
+	{
+		anchorX = camera.position.x.u16 - (i * 0x20) + getScreenWidth() / 2 - objA1.position.x.u16
+		if (u8[A1 + 0x3d]) // char.spindash
+		{
+			u8[A1 + 0x3d] = 0
+			objA1.groundspeed = 0
+		}
+		objA1.flags2a &= ~char.flag.PUSHING
+		if ((u8[A1 + 0x2a] & char.flag.IN_AIR) == 0)
+		{
+			D0.s16 = anchorX
+			if (abs(D0.s16) < 4)
+			{
+				playersStopped++
+				u8[0xfffffa88] = 0
+				StopObjectA1()
+
+				objA1.render_flags &= ~render_flag.FLIP_X
+				u8[A1 + 0x2a] &= ~char.flag.FACING_LEFT
+				
+				if (A1 == 0xffffb000)
+					control.player1 = 0x0101		// CONTROL_UP, CONTROL_UP
+				else
+					control.tails = 0x0101		// CONTROL_UP, CONTROL_UP
+			}
+			else
+			{
+				D1 = (D0.s16 < 0) ? 2 : 3		// CONTROL_LEFT : CONTROL_RIGHT
+				if (A1 == 0xffffb000)
+					control.player1.state |= (1 << D1.u8)
+				else
+					control.tails.state |= (1 << D1.u8)
+			}
+		}
+		A1 += 0x4a
+	}
+	if (playersStopped == getNumPlayers())
+		UnloadObject()
+}
+
+//# address-hook(0x072e30)
+function void fn072e30()
+{
+	if (TW_BIGARMS_DEFEAT == 3 && u16[A0 + 0x48] == 0 && Mods.isModActive("alt-lbz2-cutscene"))
+	{
+		System.setGlobalVariableValueByName("altlbz2cs.fadeadjust", 0)
+		u8[0xfffffa88] |= 0x01
+		fn072e2e()
+	}
+	base.fn072e30()
+	if (TW_BIGARMS_DEFEAT == 3 && u16[A0 + 0x48] == 0x68) // unload it in case it tries to do something funny (mainly for Alt LBZ2 Cutscene)
+		UnloadObject()
+}
+
+//# address-hook(0x072e2e)
+function void fn072e2e()
+{
+	base.fn072e2e()
+	if ((u8[0xfffffa88] & 0x01) && TW_BIGARMS_DEFEAT == 3)
+	{
+		if (allocDynamicObjectStd())
+		{
+			objA1.update_address = makeCallable(TW.LBZ2OutroHandler)
+			s16[A1 + 0x2e] = 0xb0
+		}
+	}
+}
+
+//# address-hook(0x072dea) end(0x072e4e)
+function void fn072dea()
+{
+	base.fn072dea()
+	if ((objA0.value39 == 0x17 && objA0.countdown_value == objA0.value3a) && TW_BIGARMS_DEFEAT == 3)
+	{
+		objA0.position.y.u16 -= 0x18
+		// "spawnChildObjects(0x07380c)" replaced by:
+		spawnChildObject(0x072e9e, 0x00, 0, 0)
+		spawnChildObject(0x072e9e, 0x02, -16, 40)
+		spawnChildObject(0x072e9e, 0x04, -112, 0)
+		spawnChildObject(0x072e9e, 0x06, -72, 40)
+		spawnChildObject(0x072e9e, 0x08, 24, 16)
+		spawnChildObject(0x072e9e, 0x0a, -36, -8)
+		spawnChildObject(0x072e9e, 0x0c, -80, 28)
+		objA0.position.y.u16 += 0x18
+	}
+	else if (objA0.update_address == 0x072e2e)
+		objA0.countdown_value = 0x012f
+}
+
+function bool spawnChildObject(u32 updateAddress, u8 subtype, s8 offset_x, s8 offset_y)
+{
+	if ((updateAddress == 0x072e9e && objA0.update_address == 0x072e2e) && TW_BIGARMS_DEFEAT == 3)
+		return false
+	return base.spawnChildObject(updateAddress, subtype, offset_x, offset_y)
+}
+
+//# address-hook(0x072e9e) end(0x072ed4)
+function void fn072e9e()
+{
+	base.fn072e9e()
+	if (TW_BIGARMS_DEFEAT == 3)
+		objA0.velocity.y = (objA0.velocity.y >> 2) + 0x0c
+}
+
+function void TW.LBZ2OutroHandler()
+{
+	System.callFunctionByName(stringformat("TW.LBZ2Outro_%d", objA0.base_state))
+}
+
+function void TW.LBZ2Outro_0()
+{
+	--objA0.countdown_value
+	if (objA0.countdown_value == 0x70)
+	{
+		Game.endSkippableCutscene()
+		A1 = 0xffffb000
+		StartCharacterWinPose()
+		
+		if (allocDynamicObjectStd())
+		{
+			// Win pose for Tails
+			objA1.update_address = 0x072cfa
+		}
+	}
+	if (objA0.countdown_value == 0x58)
+		playMusic(0x32)
+	if (objA0.countdown_value < 0)
+	{
+		//objA0.update_address = 0x072b96
+		
+		level.results_done = 0
+		
+		if (allocDynamicObjectStd())
+		{
+			// Level results
+			objA1.update_address = addressof(LevelResults.Update)
+		}
+		
+	#if STANDALONE
+		Game.onZoneActCompleted(global.zone_act.apparent)
+	#endif
+		objA0.base_state++
+	}
+}
+
+function void TW.LBZ2Outro_1()
+{
+	if (!level.results_done)
+		return
+	u8[0xfffffa88] |= 0x04
+	#if STANDALONE
+		Game.startSkippableCutscene()
+	#endif
+	/*
+	A1 = 0xffffb000
+	for (u8 i = 0; i < getNumPlayers(); i++)
+	{
+		stopCharacterWinPose(A1)
+		A1 += 0x4a
+	}
+	*/
+	control.player1 = 0
+	control.tails = 0
+	objA0.countdown_value = 0x300
+	objA0.base_state++
+}
+
+function void TW.LBZ2Outro_2()
+{
+	// HUD hiding
+	if (global.level_started > -0x6f)
+		global.level_started -= 0x14
+	else
+		global.level_started = -0x7f
+	--objA0.countdown_value
+	if (objA0.countdown_value < 0)
+	{
+		objA0.base_state++
+		u8[0xffffeec6] = 0xff
+	}
+}
+
+function void TW.LBZ2Outro_3()
+{
+	global.level_started = -0x7f
+	fn072cda() // i just want to keep its update address so i'm doing this
+}
+
+function void playMusic(u8 soundId)
+{
+	if (((soundId == MUSIC_CTRL_FADEOUT || soundId == MUSIC_LEVELCLEAR) && (u8[0xfffffa88] & 0x01) && TW_BIGARMS_DEFEAT == 3) && global.zone_act == 0x0601)
+		return
+	base.playMusic(soundId)
+}
+
+//# address-hook(0x02dae6) end(0x02dbc8)
+function void fn02dae6()
+{
+	base.fn02dae6()
+	if ((u8[0xfffffa88] & 0x01) && TW_BIGARMS_DEFEAT == 3 && global.zone_act == 0x0601)
+		objA0.countdown_value += 60
+}
+
+// fleeing
+//# address-hook(0x072ef8) end(0x072f3a)
+function void fn072ef8()
+{
+	base.fn072ef8()
+	if (u8[0xfffffa88] & 0x04)
+	{
+		u8[0xfffffa88] &= ~0x04
+		if (allocDynamicObjectStd())
+		{
+			objA1.update_address = makeCallable(TW.fleeingEggman)
+			objA1.render_flags = render_flag.WORLD
+			objA1.position.x.u16 = camera.position.x.u16+getScreenCenterX()+20
+			objA1.position.y.u16 = camera.position.y.u16+288
+			u16[A1 + 0x44] = A0.u16
+			s8[A1 + 0x2c] = 32
+			objA1.startPos.x = objA1.position.x
+			objA1.startPos.y = objA1.position.y
+			objA1.velocity.x = -0x800
+			objA1.velocity.y = -0x4A0
+			objA1.box_size.x = 0x30
+			objA1.box_size.y = 0x30
+			objA1.scale.x = 0x300
+			objA1.scale.y = 0x300
+		}
+	}
+}
+
+// compat with "Origins LBZ to MHZ Cutscene" (A S3AIR Modder/Crappy Productions)
+function void OLBZ.spawnEggman()
+{
+	if (TW_BIGARMS_DEFEAT == 3)
+		return
+	base.OLBZ.spawnEggman()
+}
+
+function s16 OLBZ.getDeathEgg.dx()
+{
+	if (TW_BIGARMS_DEFEAT == 3)
+		return 0
+	return base.OLBZ.getDeathEgg.dx()
+}
+
+define objA0.duration = u16[A0 + 0x1c]
+define objA0.startPos.x = u32[A0 + 0x2e]
+define objA0.startPos.y = u32[A0 + 0x33]
+define objA0.scale.x = s16[A0 + 0x28]
+define objA0.scale.y = s16[A0 + 0x2a]
+// A1 versions that i need
+define objA1.startPos.x = u32[A1 + 0x2e]
+define objA1.startPos.y = u32[A1 + 0x33]
+define objA1.scale.x = s16[A1 + 0x28]
+define objA1.scale.y = s16[A1 + 0x2a]
+
+function void TW.fleeingEggman()
+{
+	// technically the closest i've ported from Origins to AIR, probably
+	if (objA0.duration == 0)
+	{
+		--s8[A0 + 0x2c]
+		if (s8[A0 + 0x2c] < 0)
+			playSound(0x60)
+		else return
+	}
+	
+	A1 = 0xffffb000
+	for (u8 i = 0; i < getNumPlayers(); i++)
+	{
+		TW.spinPlayer()
+		A1 += 0x4a
+	}
+	if (objA0.duration % 10) == 0
+		objA0.value3a++
+	
+	// changed the velocity stuff here to match what it LOOKS like better. there's some weird math differences somehow
+	objA0.velocity.x = min(objA0.velocity.x+0x28, 0x90) // would hit 0x98
+	objA0.velocity.y = min(objA0.velocity.y+0x0c, 0x38)
+	/*
+	// originally was like this:
+	if (objA0.velocity.x < 0x80)
+		objA0.velocity.x += 0x28
+	if (objA0.velocity.y < 0x40)
+		self->velocity.y += 0x0c
+	*/
+	objA0.duration++
+	objA0.startPos.x += s32(objA0.velocity.x) << 8
+	objA0.startPos.y += s32(objA0.velocity.y) << 8
+	
+	objA0.position.x = objA0.startPos.x - 100 / (objA0.duration + 4)
+	objA0.position.y = objA0.startPos.y - 100 / (objA0.duration + 4)
+	
+	if (objA0.scale.x > 448)
+	{
+		objA0.scale.x -= 3
+		objA0.scale.y -= 3
+	}
+	else if (objA0.scale.x > 0)
+	{
+		objA0.scale.x--
+		objA0.scale.y--
+	}
+	//else // objA0.scale.x == 0
+	//	UnloadObject()
+
+	if (objA0.scale.x < 0x100)
+	{
+		A1 = 0xffff0000 + u16[A0 + 0x44]
+		if (objA0.position.y <= objA1.position.y + 0x40000)
+		{
+			if (objA0.startPos.y < objA1.position.y)
+			{
+				objA0.startPos.y += 0x4000
+				if (objA0.startPos.y > objA1.position.y)
+					objA0.startPos.y = objA1.position.y
+			}
+		}
+		else
+		{
+			objA0.startPos.y -= 0x4000
+			if (objA0.startPos.y < objA1.position.y)
+				objA0.startPos.y = objA1.position.y
+		}
+	}
+	objA0.sprite_priority = (objA0.velocity.x < 0 ? 0 : 0x80)
+	if ((getScreenHeight() - 224) > 0)
+		objA0.sprite_priority += Mods.isModActive("alt-lbz2-cutscene") ? 0x180 : 0x300
+	if (objA0.velocity.x >= 0x90)
+	{
+		objA0.animation.timer++
+		if (objA0.animation.timer == (objA0.animation.sprite ? 5 : 128) && objA0.animation.sprite < 5)
+		{
+			objA0.animation.sprite++
+			objA0.animation.timer = 0
+		}
+	}
+	DrawObject()
+}
+
+function void TW.spinPlayer()
+{
+	constant array<u8> turning_animation =
+	{
+		0x56, 0x56, 0x57, 0x58, 0x57, 0x56, 0x55, 0x59, 0x5a, 0x5b, 0x5a
+	}
+	objA1.state = char.state.STANDING
+	
+	if (objA0.value3a < 10)
+		objA1.animation.sprite = turning_animation[objA0.value3a]
+	else if (objA0.value3a >= 10)
+		objA1.animation.sprite = turning_animation[10]
+		
+	if (objA0.value3a >= 4 && objA0.value3a < 7 || objA0.value3a >= 10)
+	{
+		u8[A1 + 0x2a] |= char.flag.FACING_LEFT
+		objA1.render_flags |= render_flag.FLIP_X
+	}
+	else
+	{
+		u8[A1 + 0x2a] &= ~char.flag.FACING_LEFT
+		objA1.render_flags &= ~render_flag.FLIP_X
+	}
+}
+
+function bool Standalone.onWriteToSpriteTable(s16 px, s16 py, u16 renderQueue)
+{
+	if (objA0.update_address == makeCallable(TW.fleeingEggman))
+	{
+		string key = stringformat(TW.fleeingEggKey(), objA0.animation.sprite)
+		if (level.framecounter & 0x01)
+			key = stringformat("%s_flame", key)
+		
+		if (Renderer.hasCustomSprite(key))
+			SpriteHandle egg = Renderer.addSpriteHandle(key, px, py, renderQueue)
+		egg.setFlipX(true)
+		egg.setPriorityFlag(objA0.velocity.x < 0) // prio only when objA0.velocity.x < 0
+		float scaleX = (objA0.scale.x / 512.0)
+		float scaleY = (objA0.scale.y / 512.0)
+		egg.setScale(scaleX, scaleY)
+		return true
+	}
+	return base.Standalone.onWriteToSpriteTable(px, py, renderQueue)
+}
+
+function string TW.fleeingEggKey()
+{
+	if (TW.newEggroboLogic())
+		return "tw_eggrobo_flee_0x%02x" // robert
+	return !(base.TW.fleeingEggKey()) ? (Mods.isModActive("Blue Glasses Eggman") ? "tw_eggman_flee_0x%02x_blue" : "tw_eggman_flee_0x%02x") : base.TW.fleeingEggKey()
+}
+
+// Origins Screen Resolution renders custom sprites for the LBZ2 arena but they aren't at a good renderQueue so i'm throwing that in here
+//# address-hook(0x054444) end(0x054448)
+function void UpdateLevelScrolling.LBZ2()
+{
+	s16 heightextend = getScreenHeight() - 224
+	if (camera.position.x.u16 > 0x4000 && heightextend > 0)
+	{
+		if (unused.lives_counter.player2 == 0)
+		{
+			s16 offset = Mods.isModActive("alt-lbz2-cutscene") && camera.position.y.u16 > 0x0500 ? heightextend/2 : heightextend
+			Renderer.drawCustomSprite("lbz2_death_egg", 0x4430 - 256, 0x660 - camera.screenshake.offset - offset, 0, SPRITE_FLAG_WORLDSPACE | SPRITE_FLAG_PRIO, 0x9c80)
+		}
+		Renderer.drawCustomSprite("lbz2_death_egg_platform", 0x4430 - 160, 0x730 - camera.screenshake.offset - heightextend, 0, SPRITE_FLAG_WORLDSPACE | SPRITE_FLAG_PRIO, 0x9c80)
+		Renderer.drawCustomSprite("lbz2_death_egg_platformsupport", 0x4430 - 152, 0x6a0 - camera.screenshake.offset - heightextend, 0, SPRITE_FLAG_WORLDSPACE | SPRITE_FLAG_PRIO, 0x9c80)
+		Renderer.drawCustomSprite("lbz2_death_egg_platformsupport", 0x4430 + 112, 0x6a0 - camera.screenshake.offset - heightextend, 0, SPRITE_FLAG_WORLDSPACE | SPRITE_FLAG_PRIO, 0x9c80)
+	}
+
+	base.UpdateLevelScrolling.LBZ2()
+}
+
+//# address-hook(0x0545da) end(0x0545da)
+function void fn0545da()
+{
+	base.fn0545da()
+	if ((getScreenHeight() - 224) > 0 && unused.lives_counter.player2 < 0x60)
+	{
+		s8 y_offset = max(s8(unused.lives_counter.player2) - 8, 0)
+		Renderer.drawCustomSprite("lbz2_death_egg", getScreenWidth()/2 - 256, -8 - y_offset, 0, SPRITE_FLAG_PRIO, 0x9d70)
+	}
+}

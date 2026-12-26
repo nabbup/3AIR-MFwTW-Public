@@ -1,0 +1,26 @@
+{
+	"mhz_chunk_01": { "File": "mhz_grass_overlay.bmp", "Rect": "0,0,128,128" },
+	"mhz_chunk_0a": { "File": "mhz_grass_overlay.bmp", "Rect": "128,0,128,128" },
+	"mhz_chunk_10":  { "File": "mhz_grass_overlay.bmp", "Rect": "256,0,128,128" },
+	"mhz_chunk_11":  { "File": "mhz_grass_overlay.bmp", "Rect": "384,0,128,128" },
+	"mhz_chunk_19":  { "File": "mhz_grass_overlay.bmp", "Rect": "512,0,128,128" },
+	"mhz_chunk_1a":  { "File": "mhz_grass_overlay.bmp", "Rect": "640,0,128,128" },
+	"mhz_chunk_29":  { "File": "mhz_grass_overlay.bmp", "Rect": "0,128,128,128" },
+	"mhz_chunk_45":  { "File": "mhz_grass_overlay.bmp", "Rect": "128,128,128,128" },
+	"mhz_chunk_46":  { "File": "mhz_grass_overlay.bmp", "Rect": "640,0,128,128" }, // identical overlay to 1a
+	"mhz_chunk_4c":  { "File": "mhz_grass_overlay.bmp", "Rect": "256,128,128,128" }, // shouldn't be visible with the scrolling conditions as the below uses
+	"mhz_chunk_54":  { "File": "mhz_grass_overlay.bmp", "Rect": "768,128,128,128" }, // only visible with certain scrolling routines because of the end of the stage
+	"mhz_chunk_56":  { "File": "mhz_grass_overlay.bmp", "Rect": "256,128,128,128" }, // identical overlay to 4c
+	"mhz_chunk_57":  { "File": "mhz_grass_overlay.bmp", "Rect": "384,128,128,128" },
+	"mhz_chunk_6f":  { "File": "mhz_grass_overlay.bmp", "Rect": "512,128,128,128" },
+	"mhz_chunk_7b":  { "File": "mhz_grass_overlay.bmp", "Rect": "640,128,128,128" },
+	"mhz_chunk_9c":  { "File": "mhz_grass_overlay.bmp", "Rect": "0,256,128,128" },
+	"mhz_chunk_9d":  { "File": "mhz_grass_overlay.bmp", "Rect": "128,256,128,128" },
+	"mhz_chunk_a0":  { "File": "mhz_grass_overlay.bmp", "Rect": "256,256,128,128" },
+	"mhz_chunk_b0":  { "File": "mhz_grass_overlay.bmp", "Rect": "384,256,128,128" },
+	"mhz_chunk_b2":  { "File": "mhz_grass_overlay.bmp", "Rect": "0,128,128,128" }, // identical overlay to 29
+	"mhz_chunk_c1":  { "File": "mhz_grass_overlay.bmp", "Rect": "512,256,128,128" },
+	"mhz_chunk_c5":  { "File": "mhz_grass_overlay.bmp", "Rect": "640,256,128,128" },
+	"mhz_chunk_f3":  { "File": "mhz_grass_overlay.bmp", "Rect": "768,256,128,128" },
+	"mhz_chunk_f5":  { "File": "mhz_grass_overlay.bmp", "Rect": "512,256,128,128" }, // identical overlay to c1
+}

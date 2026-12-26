@@ -1,0 +1,111 @@
+function bool myFuckingDebugLogs()
+{
+	return false
+}
+
+/*
+function bool shouldUnloadObjectAtPosition(u16 px, u16 threshold)
+{
+	if (TW.forceDisableUnloadLogic())
+		return base.shouldUnloadObjectAtPosition(px, threshold)
+	return abs((px & 0xff80) - level.despawn_position.x) > threshold
+}
+
+function bool TW.forceDisableUnloadLogic()
+{
+	if (objA0.update_address == 0x031f4c) // the thing that boosts you forward in carnival night zone
+		return true
+	if (objA0.update_address == 0x01f752) // hollow tree, without this the camera never locks when aiz1 is supposed to be lit up.
+		return true
+	
+	return false
+}
+
+// fix cup elevator
+//# address-hook(0x026e78) end(0x026eae)
+function void fn026e78()
+{
+	// u16[A0 + 0x30] is the central x-position
+
+	D0.u16 = abs((u16[A0 + 0x30] & 0xff80) - level.despawn_position.x)
+	if (D0.u16 <= 0x0280)
+	{
+		DrawObject()
+	}
+	else
+	{
+		if (objA0.respawn_entry)
+		{
+			A2 = 0xffff0000 + objA0.respawn_entry
+			u8[A2] &= ~0x80
+		}
+
+		A1 = 0xffffb000
+		D6 = 3		// object.flag.P1_ON_OBJECT
+		fn026eb4()
+
+		A1 = 0xffffb04a
+		D6 = 4		// object.flag.P2_ON_OBJECT
+		fn026eb4()
+
+		UnloadObject()
+	}
+}
+
+//# address-hook(0x085208) end(0x085232)
+function void fn085208()
+{
+	if (s8[A0 + 0x2a] >= 0)
+	{
+		if (myFuckingDebugLogs())
+			debugLog("THIRD")
+		D0.u16 = abs((objA0.position.x.u16 & 0xff80) - level.despawn_position.x)
+		if (D0.u16 <= 0x280)
+		{
+			AddAsDynamicObject()
+			DrawObject()
+		}
+		else
+		{
+			fn0851cc()
+		}
+	}
+	else
+	{
+		fn08522c()
+	}
+}
+
+//# address-hook(0x085140) end(0x08515a)
+function void Enemy.DrawOrUnload()
+{
+	if (myFuckingDebugLogs())
+		debugLog("ENEMY")
+	D0.u16 = abs((objA0.position.x.u16 & 0xff80) - level.despawn_position.x)
+	if (D0.u16 <= 0x280)
+	{
+		AddAsDynamicObject()
+		DrawObject()
+	}
+	else
+	{
+		Enemy.UnloadDelayed()
+	}
+}
+
+//# address-hook(0x085070) end(0x0850a0)
+function void Object.DrawOrUnload()
+{
+	if (myFuckingDebugLogs())
+		debugLog("OBJECT")
+	D0.u16 = abs((objA0.position.x.u16 & 0xff80) - level.despawn_position.x)
+	if (D0.u16 <= 0x0280)
+	{
+		DrawObject()
+	}
+	else
+	{
+		Enemy.UnloadDelayed()
+	}
+}
+*/

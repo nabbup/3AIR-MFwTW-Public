@@ -1,0 +1,65 @@
+// Reverts Cutscene Knuckles back to his original, glorious pink form, and stops it from loading into Line 1 (indirectly fixes palette bugs with some objects like Rings when Knuckles is loaded in)
+
+global u8 TW_CUTSCENE_KNUCKLES
+
+//# address-hook(0x0621d6) end(0x0621fa)
+function void fn0621d6()
+{
+	base.fn0621d6()
+	if (TW_CUTSCENE_KNUCKLES) // we do actually need to load the Cutscene Knuckles palette now (HCZ2)
+		CutsceneKnuckles.loadPalette()
+}
+
+//# address-hook(0x062528) end(0x062548)
+function void fn062528()
+{
+	base.fn062528()
+	if (TW_CUTSCENE_KNUCKLES) // also need it in CNZ2
+		CutsceneKnuckles.loadPalette()
+}
+
+function void CutsceneKnuckles.loadPalette()
+{
+	if !(TW_CUTSCENE_KNUCKLES)
+		return
+	
+	if (TW_CUTSCENE_KNUCKLES == 3) // pinkish + green
+		u16[0x066912 + 0x0a] = 0x0080
+	u32 source = (global.zone_act == 0x1601) ? u32[0x0a872c + 0x3f * 8] : 0x066912 // Load HPZ object palette instead in HPZ
+
+	u8 bytes = (global.zone_act == 0x1601) ? 0x1e : 0x20 // Don't use the final colour in HPZ, since it causes his black to become dark yellow, which isn't accurate
+
+	copyMemory(0x802080, source, bytes)
+	copyMemory(0x802200, source, bytes)
+
+	// copy into underwater
+	u8 index = (global.zone == 0x00) ? 0x2c : (global.zone == 0x01) ? 0x32 : (global.zone == 0x03) ? 0x3a : (global.zone == 0x05) ? 0x39 : 0x2e
+	source = u32[0x0a872c + index * 8] + 0x20
+	copyMemory(0x802380, source, 0x20)
+	copyMemory(0x802500, source, 0x20)
+}
+
+function void ROMManipulation.CutsceneKnucklesPalette()
+{
+	if (TW_CUTSCENE_KNUCKLES != 1 && TW_CUTSCENE_KNUCKLES != 3)
+	{
+		base.ROMManipulation.CutsceneKnucklesPalette()
+		return
+	}
+
+	// Only thing kept from the original function. Something about Super Sonic's underwater palette? Seemingly irrelivant to Knuckles, so it's been kept.
+	for (u8 k = 0; k < 6; k += 2)
+	{
+		u16[0x003a00 + k] = u16[0x0039f4 + k]
+		u16[0x003a3c + k] = u16[0x003a30 + k]
+	}
+}
+
+// LBZ1 cutscene: Make the bomb use line 0, since Knuckles palette is no longer in Line 1
+
+//# address-hook(0x06282a) end(0x062848)
+function void fn06282a()
+{
+	base.fn06282a()
+	objA0.sprite_attributes &= ~sprite_attribute.PALETTE.LINE1
+}

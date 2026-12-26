@@ -1,0 +1,252 @@
+function bool TW.newEggroboLogic()
+{
+	bool metallicMan = false
+	#if METAL_MADNESS_ACTIVE
+	if (MISC.player1.character == CHARACTER_METALSONIC)
+		metallicMan = true
+	#endif
+	if (isMainCharacter(CHARACTER_KNUCKLES)) // duh
+		return true
+	return base.TW.newEggroboLogic() ? true : metallicMan ? true : false
+}
+
+#if METAL_MADNESS_ACTIVE
+function bool MetalMISC.forceDisableEggRobo()
+{
+	return true // because i want it to use what's in The Works when the mod is enabled
+}
+#endif
+
+// standard shit Knuckles normally does
+//# address-hook(0x067aea) end(0x067b12)
+function void fn067aea()
+{
+	if (!TW.newEggroboLogic())
+	{
+		base.fn067aea()
+		return
+	}
+	setupObjectAttributesFull(0x06812e)
+
+	fn069b2e()
+
+	u32[A0 + 0x30] = 0x0681cc
+	A1 = 0xffff0000 + u16[A0 + 0x46]
+	u16[A0 + 0x44] = u16[A1 + 0x46]
+
+	fn067b14()
+}
+
+//# address-hook(0x067c58) end(0x067c88)
+function void fn067c58()
+{
+	if (!TW.newEggroboLogic())
+	{
+		base.fn067c58()
+		return
+	}
+
+	setupObjectAttributesFull(0x06812e)
+	u32[A0 + 0x30] = 0x0681cc
+
+	fn067b14()
+
+	A1 = 0xffff0000 + u16[A0 + 0x46]
+	u8[A0 + 0x0a] |= (u8[A1 + 0x0a] & 0x80)
+}
+
+// force knuckles FBZ2 midboss shit
+//# address-hook(0x06fd38) end(0x06fdba)
+function void fn06fd38()
+{
+	base.fn06fd38()
+	if (TW.newEggroboLogic())
+		addPatternLoadingCue(0x0705d0) // out of mobile robo data
+}
+
+//# address-hook(0x07002a) end(0x070066)
+function void fn07002a()
+{
+	base.fn07002a()
+	if (TW.newEggroboLogic())
+		objA0.mapping_offset = 0x186bb0
+}
+
+// DEZ2 running code
+//# address-hook(0x07009a) end(0x0700e4)
+function void fn07009a()
+{
+	base.fn07009a()
+	if (objA0.update_address == objA0.countdown_callback && TW.newEggroboLogic())
+		objA0.mapping_offset = 0x186c20 // robo running offset
+}
+
+//# address-hook(0x07f71c) end(0x07f746)
+function void fn07f71c()
+{
+	base.fn07f71c()
+	if (TW.newEggroboLogic())
+		objA0.mapping_offset = 0x186bb0 // robo standing offset
+}
+
+//# address-hook(0x07f06c) end(0x07f0ba)
+function void fn07f06c()
+{
+	base.fn07f06c()
+	if (objA0.update_address == 0x07f0ce && TW.newEggroboLogic())
+		addPatternLoadingCue(0x0705d0) // out of mobile robo data (from fbz)
+}
+
+//# address-hook(0x080de0) end(0x080dfc)
+function void fn080de0()
+{
+	base.fn080de0()
+	if (!TW.newEggroboLogic())
+		return
+	
+    u32[0xfffff680] = 0x15ffbe // offset in ROM for "Egg Robo Run.bin" in S&K disassembly
+	u16[0xfffff6f8] = 0 // apparently, tells the game i need this data RIGHT NOW, which is important for various reasons
+    u16[0xfffff684] = 0xb180 // VRAM target
+    objA0.mapping_offset = 0x186c20
+    objA0.sprite_attributes = (0xb180 >> 5)
+}
+
+// custom code for adding Eggrobo to LBZ2 first boss
+//# address-hook(0x073906) end(0x073954)
+function void fn073906()
+{
+	base.fn073906()
+	if (!TW.newEggroboLogic())
+		return
+	addPatternLoadingCue(0x0705d0) // load FBZ2 eggrobo graphics, including laser for some reason
+	requestLoadingPatterns(0x78) // Egg Mobile and explosions, to overwrite the laser graphics which partially overwrote the base game pattern loading (0x77 in this case)
+}
+
+// egg bitch running in from the right, that jumps
+//# address-hook(0x073d8e) end(0x073db4)
+function void fn073d8e()
+{
+	base.fn073d8e()
+	if (!TW.newEggroboLogic())
+		return
+	objA0.mapping_offset = 0x186c20 // mapping offset for FBZ/DEZ running eggrobo
+	objA0.sprite_attributes = 0x04a9 // attributes for likewise robotic egg
+}
+
+// load up stuff with the eggrobo head in lbz2
+//# address-hook(0x073e3a) end(0x073e5c)
+function void fn073e3a()
+{
+	base.fn073e3a()
+	if (objA0.base_state == 0x04 && TW.newEggroboLogic())
+		fn067b14() // standard eggrobo head setup
+}
+
+function void Object.animationProgress(u32 address)
+{
+	if (address == 0x0681cc && TW.newEggroboLogic()) // in LBZ2 when eggman/eggrobo rises up for big arms.
+		address = 0x0681d0 // eggrobo's version (slower)
+	base.Object.animationProgress(address)
+}
+
+//# address-hook(0x067b14) end(0x067b14)
+function void fn067b14()
+{
+	if (!TW.newEggroboLogic())
+	{
+		base.fn067b14()
+		return
+	}
+	// Load Egg Robo head
+	objA0.mapping_offset = 0x0681d4
+	fn067b1c()
+}
+
+function bool Standalone.onWriteToSpriteTable(s16 px, s16 py, u16 renderQueue)
+{
+	if (EggroboLBZ2.onWriteToSpriteTable(px, py,renderQueue) && TW.newEggroboLogic())
+		return true
+	
+	if (TW.newEggroboLogic())
+	{
+		if (objA0.update_address == 0x06d060) // mgz scaling sprite in background (S/T route, which can be seen as Knuckles & Tails)
+		{
+			SpriteHandle spr = Renderer.addSpriteHandle("mgz_eggrobo", px, py, renderQueue)
+			// legit kept bruteforcing calculations for this to seem fine. LMAO
+			float scale = ((Math.pow(0x29-u8[A0 + 0x40], 1.95))/1500) * 1.3
+			if (u8[A0 + 0x40] >= 0x15)
+				scale = ((Math.pow(0x2c-u8[A0 + 0x40], 0.33))/1500) * 170
+			spr.setScale(scale)
+			return true
+		}
+		
+		if (objA0.mapping_offset == 0x083b9e)
+		{
+			bool prioFlag = (objA0.sprite_attributes & sprite_attribute.PRIORITY) != 0
+			u8 flags = objA0.render_flags & ~0x80
+			if (objA0.animation.sprite == 0x03) // full eggman
+			{
+				Renderer.drawSprite("eggrobo_signpost", px, py, 0, (flags | (prioFlag ? SPRITE_FLAG_PRIO : 0)) + (objA0.animation.sprite == 0x06), renderQueue)
+				return true
+			}
+			if (objA0.animation.sprite == 0x04 || objA0.animation.sprite == 0x06) // smear (just an overlay)
+				Renderer.drawSprite("eggrobo_signpost_smear", px, py, 0, (flags | (prioFlag ? SPRITE_FLAG_PRIO : 0)) + (objA0.animation.sprite == 0x06), renderQueue)
+		}
+		
+		System.setGlobalVariableValueByName("Config_Robotnik_scared", 0) // disable panicked Eggman sprites from Misc. Fixes and Tweaks
+		// FBZ 2 boss fight Egg Robo head
+		if (objA0.update_address == 0x067b96)
+		{
+			bool prioFlag = (objA0.sprite_attributes & sprite_attribute.PRIORITY) != 0
+			string key = stringformat("eggrobo_fbz_0x%02x", objA0.animation.sprite)
+			if (objA0.animation.sprite < 2 && (level.framecounter & 0x10))
+				key = stringformat("%s_down", key)
+			Renderer.drawCustomSprite(key, px, py, 0x00, (objA0.render_flags & render_flag.FLIP_X) | (prioFlag ? SPRITE_FLAG_PRIO : 0), renderQueue)
+			return true
+		}
+		
+		if (objA0.update_address == 0x050700) // AIZ2 boss in background just after blimp sequence
+		{
+			Renderer.drawSprite("eggrobo_aiz2", px, py, 0, 0, renderQueue)
+			return true
+		}
+		
+		if (objA0.update_address == 0x079002 || objA0.update_address == 0x079072)
+		{
+			Renderer.drawSprite("eggrobo_lrz2_background", px, py, 0, SPRITE_FLAG_PRIO, renderQueue)
+		}
+		
+		if (objA0.update_address == 0x079c1c)
+		{
+			// too lazy to make custom animations ~ Ramona
+			u8 frame = objA0.animation.sprite - 0x0e
+			if (frame == 0x01 && (level.framecounter)/16 & 0x01)
+				frame = 0
+			string key = stringformat("eggrobo_lrz2_0x%02x", frame)
+			Renderer.drawSprite(key, px, py, 0, (objA0.render_flags & (render_flag.FLIP_X | SPRITE_FLAG_PRIO)), renderQueue)
+			return true
+		}
+	}
+	return base.Standalone.onWriteToSpriteTable(px, py, renderQueue)
+}
+
+function u64 Monitor.getIconSpriteKey(u8 type)
+{
+	if (type == 0x02 && TW.newEggroboLogic())
+		return "monitor_eggrobo"
+	return base.Monitor.getIconSpriteKey(type)
+}
+
+// compatibility with "Knuckles & Tails Missing Eggrobo"
+function bool EggroboLBZ2.onWriteToSpriteTable(s16 px, s16 py, u16 renderQueue)
+{
+	if (TW.newEggroboLogic())
+	{
+		u16 charback = global.characters
+		global.characters = CHARS_KNUCKLES_ALONE
+		bool base = base.EggroboLBZ2.onWriteToSpriteTable(px, py, renderQueue)
+		global.characters = charback
+		return base
+	}
+	return base.EggroboLBZ2.onWriteToSpriteTable(px, py, renderQueue)
+}

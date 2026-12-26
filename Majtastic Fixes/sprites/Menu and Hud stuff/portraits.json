@@ -1,0 +1,18 @@
+{
+	"mf_portraits_hcz":  { "File": "bmp_portraits.bmp", "Rect": "0,0,80,56", "Center": "0,0" },
+	"mf_portraits_lbz_proto":  { "File": "bmp_portraits.bmp", "Rect": "0,56,80,56", "Center": "0,0" },
+	"mf_portraits_lbz_final":  { "File": "bmp_portraits.bmp", "Rect": "80,56,80,56", "Center": "0,0" },
+	"mf_portraits_dez_0408":  { "File": "bmp_portraits.bmp", "Rect": "0,112,80,56", "Center": "0,0" },
+	"mf_portraits_dez_hybrid":  { "File": "bmp_portraits.bmp", "Rect": "80,112,80,56", "Center": "0,0" },
+	"mf_portraits_sonic":  { "File": "bmp_portraits.bmp", "Rect": "0,168,80,56", "Center": "0,0" },
+	"mf_portraits_supersonic":  { "File": "bmp_portraits.bmp", "Rect": "80,168,80,56", "Center": "0,0" },
+	"mf_portraits_supertails":  { "File": "bmp_portraits.bmp", "Rect": "0,224,80,56", "Center": "0,0" },
+	"mf_portraits_hcz_png":  { "File": "png_portraits.png", "Rect": "0,0,80,56", "Center": "0,0" },
+	"mf_portraits_lbz_proto_png":  { "File": "png_portraits.png", "Rect": "0,56,80,56", "Center": "0,0" },
+	"mf_portraits_lbz_final_png":  { "File": "png_portraits.png", "Rect": "80,56,80,56", "Center": "0,0" },
+	"mf_portraits_dez_0408_png":  { "File": "png_portraits.png", "Rect": "0,112,80,56", "Center": "0,0" },
+	"mf_portraits_dez_hybrid_png":  { "File": "png_portraits.png", "Rect": "80,112,80,56", "Center": "0,0" },
+	"mf_portraits_sonic_png":  { "File": "png_portraits.png", "Rect": "0,112,80,56", "Center": "0,0" },
+	"mf_portraits_supersonic_png":  { "File": "png_portraits.png", "Rect": "80,112,80,56", "Center": "0,0" },
+	"mf_portraits_supertails_png":  { "File": "png_portraits.png", "Rect": "0,168,80,56", "Center": "0,0" }
+}

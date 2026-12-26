@@ -1,0 +1,354 @@
+global u8 TW_CROUCH_HITBOX
+// assistive functions!
+
+function bool TW.loweredHitboxStates(u32 address)
+{
+	#if DAGE_running
+	if (original_mode) // because it looks weird in DAGE when the sprites aren't rendered.
+		return false
+	#endif
+	if !TW_CROUCH_HITBOX || competition_mode.active
+		return false
+	return !TheWorks.excludeCrouchHitbox() && (u8[address + 0x20] == char.state.COWERING || u8[address + 0x20] == char.state.SPINDASH)
+}
+
+function s16 TW.loweredHitboxOffset(u32 address)
+{
+	// address + 0x44 : char.hitbox.default.y
+	return (u8[address + 0x44] - TW.loweredHitboxHeight()) * (global.inv_gravity ? -1 : 1)
+}
+
+function s16 TW.loweredHitboxHeight()
+{
+	return char.hitbox.y.ROLLING - 1
+}
+
+function bool TheWorks.excludeCrouchHitbox()
+{
+	return base.TheWorks.excludeCrouchHitbox()
+}
+
+//for MISC p2s
+function void MISC.CustomPlayerUpdateAfterPlayer()
+{
+	Character.UpdateCrouchHitbox()
+	base.MISC.CustomPlayerUpdateAfterPlayer()
+}
+
+//# address-hook(0x010a94) end(0x010ae8)
+function void Character.BaseUpdate.Sonic()
+{
+	base.Character.BaseUpdate.Sonic()
+	Character.UpdateCrouchHitbox()
+}
+
+//# address-hook(0x01365c) end(0x0136b8)
+function void Character.BaseUpdate.Tails()
+{
+	base.Character.BaseUpdate.Tails()
+	Character.UpdateCrouchHitbox()
+}
+
+
+//# address-hook(0x016444) end(0x016498)
+function void Character.BaseUpdate.Knuckles()
+{
+	base.Character.BaseUpdate.Knuckles()
+	Character.UpdateCrouchHitbox()
+}
+
+function void releaseSpindash()
+{
+	u8 prevhb = char.hitbox_extends.y
+	bool prevTrue = TW.loweredHitboxStates(A0)
+	u16 prevy = char.position.y.u16
+	base.releaseSpindash()
+	if (A0 == 0xffffb000 && prevTrue)
+	{
+		char.position.y.u16 -= TW.loweredHitboxOffset(A0)
+		ClearPositionBackup() // fix spindash release after-images
+		char.position.y.u16 = prevy + s8(prevhb - char.hitbox_extends.y)
+	}
+	if (char.flags & char.flag.ON_OBJECT)
+	{
+		ClearPositionBackup()
+		char.position.y.u16 = prevy
+	}
+}
+
+function void Character.LandingOnGroundStandUp()
+{
+	u8 prevstate = char.state
+	char.state = char.state.former
+	if (char.state == char.state.STANDING) // alternate restart method if you were standing, to prevent the walking animation
+	{
+		base.Character.LandingOnGroundStandUp()
+		char.state = char.state.STANDING
+		char.state.former = char.state.RUNNING
+		return
+	}
+	if (TW.loweredHitboxStates(A0))
+	{
+		// reposition player after landing (cuz they get put into the ground)
+		base.Character.LandingOnGroundStandUp()
+		char.position.y.u16 -= TW.loweredHitboxOffset(A0)
+		return
+	}
+	char.state = prevstate
+	base.Character.LandingOnGroundStandUp()
+}
+
+//# address-hook(0x02af9c) end(0x02affc)
+function void fn02af9c() // collapsing bridge
+{
+	base.fn02af9c()
+	if ((objA1.flags2a & char.flag.IN_AIR) && objA1.state.former == char.state.RUNNING2)
+		objA1.state.former = objA1.state
+}
+
+//# address-hook(0x0205de) end(0x02061e)
+function void fn0205de() // collapsing platform
+{
+	base.fn0205de()
+	if (objA0.flags38 == 0)
+	{
+		for (u8 i = 0; i < 2; ++i)
+		{
+			A1 = 0xffffb000 + i * 0x4a
+			if ((objA1.flags2a & char.flag.IN_AIR) && objA1.state.former == char.state.RUNNING2)
+				objA1.state.former = objA1.state
+		}
+	}
+}
+
+function void Character.updateRotationOnGround0x00() // prevent the walking animation from restarting when walking off of ledges
+{
+	u8 realformer = char.state.former
+	base.Character.updateRotationOnGround0x00()
+	if (char.state.former == char.state.RUNNING2 && char.state != char.state.RUNNING2)
+		char.state.former = realformer
+}
+
+// fix for ssz_upwind
+//# address-hook(0x03fbc4) end(0x03fcd2)
+function void fn03fbc4()
+{
+	if (TW.loweredHitboxStates(A1))
+	{
+		objA1.position.y.u16 -= TW.loweredHitboxOffset(A1)
+		base.fn03fbc4()
+		objA1.position.y.u16 += TW.loweredHitboxOffset(A1)
+		return
+	}
+	base.fn03fbc4()
+}
+
+function bool updateDebugModeInput(bool playingAsTails)
+{
+	if (A0 == 0xffffb000 && TW.loweredHitboxStates(A0))
+	{
+		// the idea is all of the after images get shifted up/down when you switch gravity to reflect the new offset
+		// y'know so it looks good
+		u8 curgrav = global.inv_gravity
+		bool base = base.updateDebugModeInput(playingAsTails)
+		s16 offset = TW.loweredHitboxOffset(A0)
+		if (global.inv_gravity != curgrav)
+		{
+			for (u16 i = 0; i < 0x100; i += 4)
+			{
+				A1 = 0xffffe500 + i
+				u16[A1+2] -= offset
+			}
+		}
+	}
+	return base.updateDebugModeInput(playingAsTails)
+}
+
+//update the crouching hitbox
+function void Character.UpdateCrouchHitbox()
+{
+	if TheWorks.excludeCrouchHitbox()
+		return
+	
+	if !(char.flags & char.flag.IN_AIR)
+	{
+		if (TW.loweredHitboxStates(A0))
+		{
+			//only set the hitbox if the hitbox is not already the crouching one
+			if char.hitbox_extends.y == char.hitbox.default.y
+			{
+				char.hitbox_extends.x = char.hitbox.default.x
+				char.hitbox_extends.y = TW.loweredHitboxHeight()
+				char.position.y.u16 += TW.loweredHitboxOffset(A0)
+			}
+		}
+		else if char.hitbox_extends.y == TW.loweredHitboxHeight() //only do this if the crouching hitbox is active
+		{
+			char.hitbox_extends.x = char.hitbox.default.x
+			char.hitbox_extends.y = char.hitbox.default.y
+			char.position.y.u16 -= TW.loweredHitboxOffset(A0)
+		}
+	}
+}
+
+// there're certain objects that have slightly weird behavior when you push up against them and crouch.
+// (namely the moving spike in AIZ1 burning section next to the checkpoint)
+// so forcibly removing pushing flags from the object and player when crouching is probably the best thing to do.
+// ...this could cause issues, but that's what testing is for.
+//# address-hook(0x01e0a2)
+function void fn01e0a2()
+{
+	u32 A0backup = A0
+	A0 = A1
+	bool exclude = TheWorks.excludeCrouchHitbox()
+	A0 = A0backup
+	if (!TW.loweredHitboxStates(A1) || exclude || objA1.state == char.state.SPINDASH)
+	{
+		base.fn01e0a2()
+		return
+	}
+	u8 bit = 1 << (D6.u16 + 2)
+	objA0.flags2a &= ~bit
+	objA1.flags2a &= ~char.flag.PUSHING
+	base.fn01e0a2()
+}
+
+//# address-hook(0x0869c6) end(0x0869f4)
+function void StartCharacterWinPose() // do the same thing that AIR added for rolling (pushing up player when lowered hitbox)
+{
+	u32 A0backup = A0
+	A0 = A1
+	bool exclude = TheWorks.excludeCrouchHitbox()
+	A0 = A0backup
+	if (!TW.loweredHitboxStates(A1) || exclude)
+	{
+		base.StartCharacterWinPose()
+		return
+	}
+	u32 backupA0 = A0
+	A0 = A1
+	Character.LandingOnGroundStandUp()
+	A0 = backupA0
+	base.StartCharacterWinPose()
+}
+
+//# address-hook(0x01bfb0) end(0x01c0a4)
+function void UpdateCamera()
+{
+	//we want to back up the y position of the player here. reason being the camera will follow this position during the normal update
+	//therefore offsetting and then reinstating the backup will trick it into giving us the right offset.
+	u32 A0backup = A0
+	A0 = 0xffffb000
+	bool exclude = TheWorks.excludeCrouchHitbox()
+	A0 = A0backup
+	
+	if exclude
+	{
+		base.UpdateCamera()
+		return
+	}
+	
+	A0 = 0xffffb000
+	u16 posBackupY = char.position.y.u16
+	#if EXTRA_CHARACTER_FRAMEWORK_ACTIVE
+	if (!getECFCharBufferName(A0) || System.getGlobalVariableValueByName("ac.smooth_landing")) // Absolute Cinema overwrites the same function ECF does so I'd be able to do this
+	#endif
+	if (TW.loweredHitboxStates(A0))
+		char.position.y.u16 -= TW.loweredHitboxOffset(A0)
+	A0 = A0backup
+	
+	base.UpdateCamera()
+
+	A0 = 0xffffb000
+	char.position.y.u16 = posBackupY
+	A0 = A0backup
+}
+
+//let's also fix the spindash dust positions
+//# address-hook(0x018baa) end(0x018bba)
+function void fn018baa()
+{
+	u32 address = 0xffff0000 + objA0.dustcloud.character_address
+	
+	u32 A0backup = A0
+	A0 = address
+	bool exclude = TheWorks.excludeCrouchHitbox() || !TW.loweredHitboxStates(A0)
+	#if EXTRA_CHARACTER_FRAMEWORK_ACTIVE
+	exclude |= getECFCharBufferName(address)
+	#endif
+	A0 = A0backup
+	
+	if exclude
+	{
+		base.fn018baa()
+		return
+	}
+	
+	u16 posBackupY = u16[address + 0x14]
+	u16[address + 0x14] -= TW.loweredHitboxOffset(address)
+	base.fn018baa()
+	u16[address + 0x14] = posBackupY
+}
+
+constant u32 tailstails.p1 = 0xffffcc0a
+constant u32 tailstails.p2 = 0xffffc35e
+
+function bool Standalone.onWriteToSpriteTable(s16 px, s16 py, u16 renderQueue)
+{
+    bool isPlayer = A0 == 0xffffb000 || A0 == 0xffffb04a
+	bool isTailObject = (A0 == tailstails.p1) || (A0 == tailstails.p2 && u16[tailstails.p2 + 0x30] == 0xb04a)
+	
+	//offset the py but DON'T offset the positions.
+	if isPlayer || isTailObject
+	{
+		u32 address = (isTailObject) ? u32(0xffff0000 + u16[A0 + 0x30]) : A0
+		
+		u32 A0backup = A0
+		A0 = address
+		bool exclude = TheWorks.excludeCrouchHitbox()
+		A0 = A0backup
+		
+		s16 offset = TW.loweredHitboxOffset(address)
+		bool condition = (TW.loweredHitboxStates(address))
+		if (condition && !exclude)
+			py -= offset
+	}
+	return base.Standalone.onWriteToSpriteTable(px, py, renderQueue)
+}
+
+
+//# address-hook(0x010d66) end(0x010dd8)
+function void Character.WriteToPositionBackup()
+{
+	if (TW.loweredHitboxStates(A0) && char.hitbox_extends.y == char.hitbox.y.ROLLING - 1)
+	{
+		char.position.y.u16 -= TW.loweredHitboxOffset(A0)
+		base.Character.WriteToPositionBackup()
+		char.position.y.u16 += TW.loweredHitboxOffset(A0)
+		return
+	}
+	if (global.zone_act == 0x0c00)
+	{
+		char.position.x.u16 += 4
+		base.Character.WriteToPositionBackup()
+		char.position.x.u16 -= 4
+		return
+	}
+	base.Character.WriteToPositionBackup()
+}
+
+//# address-hook(0x01999a) end(0x0199e8)
+function void Shield.SharedSpriteUpdate() // elemental shields specifically
+{
+	if (TW.loweredHitboxStates(A2) && u8[A2 + 0x1e] == TW.loweredHitboxHeight())
+		objA0.position.y.u16 -= TW.loweredHitboxOffset(A2)
+	base.Shield.SharedSpriteUpdate()
+}
+
+//# address-hook(0x01952a) end(0x0195a4)
+function void InstaShield.Update() // used for classic shield
+{
+	base.InstaShield.Update()
+	if (u8[A2 + 0x2b] & char.bonus.ANY_SHIELD) && TW.loweredHitboxStates(A2)
+		objA0.position.y.u16 -= TW.loweredHitboxOffset(A2)
+}

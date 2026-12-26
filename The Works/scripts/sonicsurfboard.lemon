@@ -1,0 +1,327 @@
+global u8 TW_SONIC_AIZINTRO
+//# address-hook(0x0674ac) end(0x067512)
+function void fn0674ac()
+{
+	base.fn0674ac()
+	#if EXTRA_CHARACTER_FRAMEWORK_ACTIVE
+	if (getECFCharBufferName(0xffffb000)) // JUST IN CASE EVERY OTHER CONDITION IS TRUE
+		return
+	#endif
+	if (global.characters == CHARS_SONIC_ALONE && objA0.base_state == 0x02 && objA0.mapping_offset == 0x146620 && TW_SONIC_AIZINTRO)
+	{
+		objA0.base_state = 0
+		objA0.update_address = makeCallable(TW.SonicSurfboardIntro)
+	}
+}
+
+function void TW.SonicSurfboardIntro()
+{
+	System.callFunctionByName(stringformat("TW.SonicIntro_%d", objA0.base_state))
+}
+
+function void TW.SonicIntro_0() // initialization
+{
+	objA0.mapping_offset = 0x069420
+	objA0.sprite_attributes = (Char.Player1.targetInVRAM >> 5)
+	objA0.sprite_priority = 0x100
+	objA0.box_size.x = 0x10
+	objA0.box_size.y = 0x10
+	objA0.position.x.u16 = 0 - getScreenExtend()/2
+	objA0.position.y.u16 = camera.position.y.u16 + 0x18 + (getScreenHeight()/2)
+	objA0.render_flags = render_flag.WORLD
+	
+	objA0.base_state++
+	u16[0xffffeeb6] = 0xf100 - getScreenExtend() * 3
+	u16[A0 + 0x40] = 6
+	A1 = 0xffffb000
+	objA1.animation.sprite = 0		// char.animation.sprite
+	u8[A1 + 0x2e] = (control_flag.DISABLE_WALLS | control_flag.DISABLE_ANIMATION | control_flag.DISABLE_UPDATE | 0x10)	// char.control_flags
+	objA1.position.x.u16 = getScreenWidth() / 2
+	
+	Game.startSkippableCutscene()
+}
+
+function void TW.SonicIntro_1() // first movement into the starting position (from offscreen)
+{
+	// scrolling the background
+	u16[0xffffeeb6] += u16[A0 + 0x40]
+	objA0.position.x.u16 = min(s16(objA0.position.x.u16)+u16[A0 + 0x40], 0x80)
+	if (level.framecounter & 0x01)
+		objA0.position.y.u16++
+	if (objA0.position.x.u16 == 0x80)
+	{
+		objA0.groundspeed = 48
+		objA0.base_state++
+	}
+	TW.SonicIntroAnimUpdate()
+	DrawObject()
+}
+
+function void TW.SonicIntro_2() // normal updating
+{
+	// scrolling background
+	if (s16(u16[0xffffeeb6]) < 0)
+		u16[0xffffeeb6] += u16[A0 + 0x40]
+	else
+	{
+		objA0.position.x.u16 += u16[A0 + 0x40]
+		u16[0xffffb000 + 0x10] += u16[A0 + 0x40]
+	}
+	// updating velocities to do the cool surfboarding
+	objA0.groundspeed++
+	if (level.framecounter & 0x01)
+	{
+		objA0.velocity.x = s32(lookupSin(objA0.groundspeed/2))/2
+		objA0.velocity.y = s32(lookupCos(objA0.groundspeed*2)) / 3
+	}
+	
+	UpdateMovementStraightSimple()
+	if (objA0.position.x.u16 > 0x0a90) // the point he jumps off
+	{
+		objA0.base_state++
+		playSound(0x82)
+		char.animation.frame = 0
+		char.animation.timer = 0
+		objA0.velocity.x = 0
+		objA0.velocity.y = -0x400
+		System.callFunctionByName(stringformat("TW.SonicIntro_%d", objA0.base_state))
+		
+		if (allocDynamicObjectStd())
+		{
+			// spawn separate surfboard when jumping off of it
+			objA1.update_address = makeCallable(TW.surfboardObject)
+			objA1.box_size.x = 0x40
+			objA1.box_size.y = 0x40
+			objA1.position.x.u16 = objA0.position.x.u16 + 0x04
+			objA1.position.y.u16 = objA0.position.y.u16 + 0x04
+			objA1.render_flags = objA0.render_flags
+			objA1.velocity.y = -0x400
+			objA1.velocity.x = 0x400
+			// call the update
+			u32 a0back = A0
+			A0 = A1
+			TW.surfboardObject()
+			A0 = a0back
+		}
+		return
+	}
+	
+	TW.SonicIntroAnimUpdate()
+	DrawObject()
+}
+
+function void TW.SonicIntro_3() // airborne after surfboarding
+{
+	// keep player and intro object scrolling
+	objA0.position.x.u16 += u16[A0 + 0x40]
+	if (objA0.position.x.u16 < camera.position.x.u16+getScreenWidth()/2)
+		objA0.position.x.u16 += getScreenWidth() / 0xc8
+	u16[0xffffb000 + 0x10] += u16[A0 + 0x40]
+	
+	UpdateMovementStraightSimple()
+	objA0.velocity.y += 0x20
+	
+	if (objA0.position.y.u16 >= 0x0439)
+	{
+		objA0.base_state++
+		objA0.mapping_offset = 0x146620
+		System.callFunctionByName(stringformat("TW.SonicIntro_%d", objA0.base_state))
+		return
+	}
+	
+	TW.SonicIntroAnimUpdate()
+	DrawObject()
+}
+
+function void TW.SonicIntro_4() // running into the stage at this point
+{
+	// keep player and intro object scrolling
+	objA0.position.x.u16 += u16[A0 + 0x40]
+	u16[0xffffb000 + 0x10] = objA0.position.x.u16
+	if (u16[0xffffb000 + 0x10] >= 0x13d2) // start the stage at this point
+	{
+		level.palettefx.state = 0
+		player1.control_override = 0
+		AfterBoss_Cleanup()
+		fn0851e4()
+
+		if (allocDynamicObjectStd())
+		{
+			// Show title card
+			objA1.update_address = addressof(TitleCard.Update)
+		}
+
+		global.level_started = -0x6f	// Let HUD fly in
+		hud.dirty.timer = 0x80
+		timer.alldata = 0
+		hud.dirty.lives = 0x01
+		Object.TriggerUnloading()
+
+	#if STANDALONE
+		Game.endSkippableCutscene()
+	#endif
+		
+		A1 = 0xffffb000
+		u8[A1 + 0x05] = 0x02
+		s16[A1 + 0x1c] = 0x600
+		objA1.position.y.u16 = 0x041c
+		objA1.state = char.state.RUNNING
+		objA1.animation.sprite = objA0.animation.sprite
+		objA1.animation.frame = objA0.animation.frame
+		objA1.animation.timer = objA0.animation.timer
+		u8[A1 + 0x2e] = 0
+		
+		UnloadObject()
+		return
+	}
+	else if (objA0.position.x.u16 > 0x1000 && objA0.position.y.u16 > 0x41c) // moving up behind the foreground scenery (looks cool)
+	{
+		objA0.velocity.y = -0x80
+		UpdateMovementStraightSimple()
+	}
+	// just copying the standard sonic running animation since it pretends like it's the player object when rendering
+	char.groundspeed = 0x600
+	updateSonicAnimationRunning()
+	
+	DrawObject()
+}
+
+function void TW.SonicIntroAnimUpdate()
+{
+	// wave object spawning
+	if (objA0.base_state != 3 && (global.framecounter % 6) == 0)
+	{
+		spawnChildObject(0x0678a0, 0x00, -32, 22)
+		objA1.sprite_priority = 0x180
+		objA1.render_flags |= render_flag.WORLD
+	}
+	
+	// cool animation data trick
+	constant array <u8> sonicsurfboarddata =
+	{
+		7, 0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 5, 5, 5, 5, 5, 4, 3, 2, 2, 1, 1, 0xff
+	}
+	constant array <u8> sonicsurfboardjump =
+	{
+		6, 0, 0, 0, 0, 1, 2, 0xff
+	}
+	
+	--char.animation.timer
+	if (s8(char.animation.timer) < 0)
+	{
+		if (objA0.base_state == 3)
+		{
+			D0.u8 = sonicsurfboardjump[char.animation.frame + 1]
+			char.animation.timer = sonicsurfboardjump[0]
+			if (D0.u8 == 0xff)
+			{
+				// Loop animation
+				char.animation.frame = 6
+				char.animation.sprite = sonicsurfboardjump[6]
+			}
+			else
+			{
+				// Advance to next frame
+				char.animation.sprite = D0.u8
+				++char.animation.frame
+			}
+			return
+		}
+		D0.u8 = sonicsurfboarddata[char.animation.frame + 1]
+		char.animation.timer = sonicsurfboarddata[0]
+		if (D0.u8 == 0xff)
+		{
+			// Loop animation
+			char.animation.frame = 0
+			char.animation.sprite = sonicsurfboarddata[1]
+		}
+		else
+		{
+			// Advance to next frame
+			char.animation.sprite = D0.u8
+			++char.animation.frame
+		}
+	}
+}
+
+//# address-hook(0x0678da) end(0x0678fa)
+function void AIZIntro.WaveEffect.Update()
+{
+	// i need custom logic for this to make the waves look better
+	A1 = 0xffff0000 + u16[A0 + 0x46]
+	if (objA1.update_address == makeCallable(TW.SonicSurfboardIntro))
+	{
+		D0.u16 = u16[A1 + 0x40] - 3
+		if (s16(u16[0xffffeeb6]) < 0)
+			D0.u16 += u16[A1 + 0x40]
+		if (objA1.base_state >= 3) // off the surfboard
+			D0.u16 = 0
+		objA0.position.x.u16 -= D0.u16
+		u8 timer = objA0.animation.timer
+		Object.AnimationProgressByLocalA1.DistinctTimer()
+		if (timer == 0 && timer != objA0.animation.timer)
+			objA0.sprite_priority = min(objA0.sprite_priority+0x80, 0x300)
+		DrawObject()
+		return
+	}
+	base.AIZIntro.WaveEffect.Update()
+}
+
+// isolated surfboard object (when sonic jumps off of it)
+function void TW.surfboardObject()
+{
+	if (objA0.position.y.u16 > 0x0450)
+	{
+		UnloadObject()
+		return
+	}
+	UpdateMovementStraightSimple()
+	objA0.velocity.y += 0x20
+	
+	objA0.animation.timer--
+	if (s8(objA0.animation.timer) < 0)
+	{
+		objA0.animation.timer = 2
+		objA0.animation.sprite++
+		objA0.animation.sprite %= 8
+		if (objA0.animation.sprite > 3)
+			objA0.render_flags |= (render_flag.FLIP_Y | render_flag.FLIP_X)
+		else
+			objA0.render_flags &= ~(render_flag.FLIP_Y | render_flag.FLIP_X)
+	}
+	
+	DrawObject()
+}
+
+function bool Standalone.onWriteToSpriteTable(s16 px, s16 py, u16 renderQueue)
+{
+	if (objA0.update_address == makeCallable(TW.SonicSurfboardIntro) && objA0.mapping_offset == 0x069420) // i'm so funny
+	{
+		string sonic = stringformat("character_sonic_surf_0x%02x", char.animation.sprite)
+		if (objA0.base_state == 3)
+			sonic = stringformat("character_sonic_surfjump_0x%02x", char.animation.sprite)
+		Renderer.drawSprite(sonic, px, py, 0x40, objA0.render_flags, renderQueue, 0, 255)
+		// i didn't feel like making the splash wave thing its own object
+		if (char.animation.sprite > 3)
+		{
+			renderQueue++
+			if (char.animation.sprite == 5)
+			{
+				px -= 2
+				py += 4
+			}
+		}
+		if (objA0.base_state == 3)
+			return true
+		string wave = stringformat("aiz_surfboard_splash_0x%02x", level.framecounter/2 % 7)
+		Renderer.drawSprite(wave, px-0x12, py+0x14, 0, (SPRITE_FLAG_FLIP_X | objA0.render_flags), renderQueue, 0, 255)
+		return true
+	}
+	if (objA0.update_address == makeCallable(TW.surfboardObject))
+	{
+		string surfboard = stringformat("aiz_surfboard_0x%02x", char.animation.sprite % 4)
+		Renderer.drawSprite(surfboard, px, py, 0, objA0.render_flags, renderQueue, 0, 255)
+		return true
+	}
+	return base.Standalone.onWriteToSpriteTable(px, py, renderQueue)
+}

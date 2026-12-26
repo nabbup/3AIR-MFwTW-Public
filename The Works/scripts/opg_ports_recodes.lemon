@@ -1,0 +1,398 @@
+// Ports from Origins Parity Galore and things that do the same but coded differently.
+// OPG was created by iCloudius for the most part. Bits were contributed by Vinnygar (credited as Veenee in the original mod) and are credited here appropriately.
+
+global u8 TW_SUPER_DEATH
+
+// take players out of super/hyper form when dead
+function void Character.Die_noSound()
+{
+	base.Character.Die_noSound()
+	if (A0 == 0xffffb000 && char.base_state == base_state.DIED && (super.active | super.active.tails) && TW_SUPER_DEATH)
+	{
+		Character.cancelSuperTransformation()
+		chooseFittingMusic() // reset music when you die, but not when you drown. because it'd be weird when you drowned
+	}
+}
+
+// take players out of super/hyper form when dead (from a lack of oxygen)
+//# address-hook(0x018466) end(0x018680)
+function void fn018466()
+{
+	A2 = u32[A0 + 0x40]
+	if (A2 == 0xffffb000 && u8[A2 + 0x05] == base_state.DROWNED && (super.active | super.active.tails) && TW_SUPER_DEATH)
+		Character.cancelSuperTransformation()
+	base.fn018466()
+}
+
+//# address-hook(0x02e802) end(0x02e832)
+function void fn02e802() // spawn object that plays the sound when you get all super emeralds, but for getting all chaos emeralds
+{
+    base.fn02e802()
+	if TW_NEWSOUNDS && (A2 == 0x02e960 || A2 == 0x02e984) // 0x02e960 - "can now be super" ; 0x02e984 - "can go to hidden palace"
+		objA1.update_address = 0x02e9d8
+}
+
+global u8 TW_AIZ_SPIKES
+//# address-hook(0x023f84) end(0x024022)
+function void Spikes.Init() // more fair AIZ1.5 spike that moves up/down
+{
+    base.Spikes.Init()
+    if (global.zone_act == 0x0001 && global.zone_act.apparent == 0x0000 && objA0.subtype2c == 0x02)
+    {
+        u16[A0 + 0x38] = 0x3c
+        objA0.box_size.y -= 1
+    }
+}
+
+global u8 TW_MGZ_SPIKETOWER
+global u8 TW_GM_CRANK
+function bool Standalone.onWriteToSpriteTable(s16 px, s16 py, u16 renderQueue)
+{
+    u8 gameMode = global.game_mode & 0x7f
+	bool prioFlag = (objA0.sprite_attributes & sprite_attribute.PRIORITY) != 0
+
+	if (gameMode == 0x0c || gameMode == 0x08)
+	{
+		// MGZ spike tower, created by Vinnygar
+		if (objA0.mapping_offset == 0x233b98 && TW_MGZ_SPIKETOWER)
+		{
+			Renderer.drawVdpSprite(px-24, py-52, 0x09, sprite_attribute.PALETTE.LINE2 | 0x77, renderQueue)
+			Renderer.drawVdpSprite(px, py-52, 0x09, sprite_attribute.FLIP_X | sprite_attribute.PALETTE.LINE2 | 0x77, renderQueue)
+			for(u8 i = 0; i < 5; i++)
+			{
+				Renderer.drawCustomSprite(stringformat("spikeTower_spike_%02d", ((level.framecounter >> 1) + 4 * i) % 16), px, py, 0x20, prioFlag ? SPRITE_FLAG_PRIO : 0, renderQueue)
+				Renderer.drawCustomSprite(stringformat("spikeTower_tower_%02d", ((level.framecounter >> 2) + 2 * i) % 4), px, py, 0x20, prioFlag ? SPRITE_FLAG_PRIO : 0, renderQueue)
+				py+=16
+			}
+
+			return true
+		}
+
+		// Gumball machine crank, created by Vinnygar
+		if (objA0.update_address == 0x060d1e && TW_GM_CRANK)
+		{
+			bool flipXFlag = (objA0.render_flags & render_flag.FLIP_X) != 0
+			u8 angle = 0x08 * (3-objA0.animation.timer)
+			if (flipXFlag)
+				angle = -angle
+			if (objA0.animation.sprite == 0x14)
+				flipXFlag = !flipXFlag
+			u8 flags = (prioFlag ? SPRITE_FLAG_PRIO : 0) | (flipXFlag ? SPRITE_FLAG_FLIP_X : 0)
+
+			Renderer.drawCustomSprite(stringformat("gumball_joint_%02d", (objA0.animation.sprite == 0x14) ? 1 : objA0.animation.sprite-5), px, py, 0x10, flags, renderQueue)
+			Renderer.drawCustomSprite(stringformat("gumball_crank_%02d", (objA0.animation.sprite == 0x14) ? 1 : objA0.animation.sprite-5), px, py, 0x10, flags, renderQueue, angle, -1)
+			
+			// Fix for the crank overturning
+			bool isHorizontal = (objA0.animation.sprite == 5 && objA0.animation.timer == 3)
+			if (isHorizontal && objA0.value3e)
+				objA0.value3e = 0
+			else if (isHorizontal && !objA0.value3e)
+				objA0.animation.timer = 0
+			return true
+		}
+		
+		if (objA0.update_address == 0x070c66 && Game.getSetting(SETTING_SMOOTH_ROTATION))
+		{
+			Renderer.drawCustomSprite("fbz_door", px, py, 0x00, SPRITE_FLAG_PRIO, renderQueue, objA0.value26, 255)
+			return true
+		}
+		
+		if (objA0.update_address == makeCallable(TW.HeyhoGib))
+		{
+			renderQueue = 0x9e00 + objA0.animation.sprite
+			string key = stringformat("heyho_gib_0x%02x", objA0.animation.sprite)
+			if (Renderer.hasCustomSprite(key))
+				Renderer.drawSprite(key, px, py, 0x10, SPRITE_FLAG_PRIO, renderQueue)
+			return true
+		}
+		
+		if (objA0.update_address == makeCallable(TW.TwinHammerGib))
+		{
+			string key = stringformat("twin_hammer_gib_0x%02x", objA0.animation.sprite)
+			if (Renderer.hasCustomSprite(key))
+				Renderer.drawSprite(key, px, py, 0xa0, SPRITE_FLAG_PRIO, renderQueue)
+			return true
+		}
+		
+		if (objA0.mapping_offset == 0x186168 && objA0.value26 == 1 && (objA0.animation.sprite == 0x13 || objA0.animation.sprite == 0x14) && TW_MHZ_HEYHO)
+		{
+			string key = stringformat("heyho_turn_0x%02x", objA0.animation.sprite)
+			u8 flags = (prioFlag ? SPRITE_FLAG_PRIO : 0) | (objA0.render_flags & render_flag.FLIP_X ? SPRITE_FLAG_FLIP_X : 0)
+			if (Renderer.hasCustomSprite(key))
+				Renderer.drawSprite(key, px, py, 0x10, flags, renderQueue)
+			return true
+		}
+	}
+	return base.Standalone.onWriteToSpriteTable(px, py, renderQueue)
+}
+
+//# address-hook(0x070c66) end(0x070c6c)
+function void fn070c66() // just so it does this regardless of being renderhooked
+{
+	objA0.value26--
+	base.fn070c66()
+}
+
+//# address-hook(0x060cb8) end(0x060d10)
+function void fn060cb8()
+{
+    if (TW_GM_CRANK)
+    {
+        objA0.value3e = 1
+        if (s8(objA0.animation.timer) < 3)
+            objA0.animation.timer = 3
+    }
+	base.fn060cb8()
+}
+
+//# address-hook(0x08c6b0) end(0x08c6d0)
+function void fn08c6b0() // orbinaut
+{
+	base.fn08c6b0()
+	if (objA0.update_address == 0x01abb6 && TW_GIBS)
+	{
+		A1 = 0xffff0000 + u16[A0 + 0x46]
+		objA0.update_address = makeCallable(TW.sharedParticleUpdate)
+		objA0.position.x.u16 = objA1.position.x.u16
+		objA0.position.y.u16 = objA1.position.y.u16
+		objA0.velocity.y = (objA0.subtype2c / 0x02) % 3 ? -0x400 : -0x280
+		objA0.velocity.x = (objA0.subtype2c / 0x04) & 0x01 ? -0x100 : 0x100
+		objA0.sprite_attributes |= sprite_attribute.PRIORITY
+		objA0.sprite_priority = 0x80
+		TW.sharedParticleUpdate()
+	}
+}
+
+//# address-hook(0x08bee6) end(0x08bf48)
+function void fn08bee6() // starpointer. the frozen orbinaut.
+{
+	base.fn08bee6()
+	if (objA0.update_address == 0x01abb6 && TW_GIBS)
+	{
+		A1 = 0xffff0000 + u16[A0 + 0x46]
+		objA0.update_address = makeCallable(TW.sharedParticleUpdate)
+		objA0.position.x.u16 = objA1.position.x.u16
+		objA0.position.y.u16 = objA1.position.y.u16
+		objA0.velocity.y = (objA0.subtype2c / 0x02) % 3 ? -0x400 : -0x280
+		objA0.velocity.x = (objA0.subtype2c / 0x04) & 0x01 ? -0x100 : 0x100
+		objA0.sprite_attributes |= sprite_attribute.PRIORITY
+		objA0.sprite_priority = 0x80
+		TW.sharedParticleUpdate()
+	}
+}
+
+global u8 TW_MGZ_SPIRAL
+//# address-hook(0x035868) end(0x035962)
+function void fn035868()
+{
+	if (!TW_MGZ_SPIRAL)
+	{
+		base.fn035868()
+		return
+	}
+	A1 = 0xffffb000
+	nabbup.handleMGZSpiralRunning()
+	
+	A1 = 0xffffb04a
+	nabbup.handleMGZSpiralRunning()
+	base.fn035868()
+}
+
+function void nabbup.handleMGZSpiralRunning()
+{
+	if (u8[A1 + 0x37] != 0x80 || s16[A0 + 0x3c] <= 0 || u16[A0 + 0x3c] >= objA0.countdown_value)
+		return
+	
+	objA1.groundspeed = 0
+	objA1.velocity.x = 0
+	objA0.velocity.x = 0
+	
+	D0.u16 = u16[A0 + 0x3c] * 2
+	u8 sprite = (D0.u8 / 0x16)
+	
+	bool leftExit = false
+	D1.u8 = u8[A0 + 0x3f] & 0x7f
+	if (D1.u8 != 0)
+		leftExit = s8[A0 + 0x3e] < 0
+	if (leftExit)
+	{
+		sprite = (18 - sprite) % 12 // i owe edition a coke
+	}
+	
+	if (s8[A0 + 0x3e] != 0 && s8[A0 + 0x3e] != -0x80) // CBA
+		objA1.render_flags |= render_flag.FLIP_X
+	else
+		objA1.render_flags &= ~render_flag.FLIP_X
+	
+	objA1.animation.sprite = u8[0x04247e + sprite]		// Player characters' spiral running sprites
+	objA1.animation.timer = 8 // setting player anim timer cuz i don't want these dumdums trying to do anything silly
+	D0 = objA1.animation.sprite
+	SetCharacterSpritePatterns()
+}
+
+//# address-hook(0x035202) end(0x035268)
+function void fn035202() // reposition player and stuff
+{
+    base.fn035202()
+	if (u8[A1 + 0x37] == 0x80 && objA1.state == char.state.ROLLING) // NO ROLLING WHEN ON THE SPINNING TOP!!!!!!!!!
+	{
+		objA1.flags2a &= ~char.flag.ROLLING
+		objA1.state = char.state.RUNNING
+	}
+	if (u8[A0 + 0x35] == 2 && TW_MGZ_SPIRAL)
+    {
+        if (u8[A1 + 0x37] == 0x80 && (objA1.flags2a & char.flag.ON_OBJECT) == 0 && objA1.animation.sprite >= 0xef)
+        {
+			objA1.position.x.u16 = objA0.position.x.u16
+			s16 offset = (u8[A1 + 0x44] - s8(char.hitbox.y.UPRIGHT)) // subtracts unmodified upright height from whatever their default character height is
+			objA0.position.y.u16 = objA1.position.y.u16+0x1f+offset
+			objA1.position.y.u16 += 3+offset
+			
+			camera.use_forced_target = true
+			camera.forced_target.x = objA0.position.x.u16
+			camera.forced_target.y = objA0.position.y.u16-u8[A1 + 0x44]
+        }
+    }
+}
+
+global bool TW_MHZ_HEYHO
+//# address-hook(0x075d80) end(0x075dfc)
+function void fn075d80() // set up the boss defeat turnaround if applicable
+{
+	base.fn075d80()
+    if (!TW_MHZ_HEYHO)
+        return
+	if (boss.remaining_hits == 0 && u8[A0 + 0x28] == 0) // Boss beaten
+	{
+		if (objA0.animation.sprite <= 0x03 || objA0.animation.sprite == 0x15)
+			return
+		bool headless = objA0.base_state >= 0x22 && objA0.base_state <= 0x26
+		objA0.value26 = headless ? 2 : 1 // using flags2e to store whether the head is attached (because of the Knuckles fight.) and if the animation should even play
+		objA0.animation.frame = 0
+		objA0.position.x.u16 += TW.HeyhoXpiv[objA0.animation.frame]
+		objA0.animation.timer = TW.HeyhoAnimation[1]
+		objA0.animation.sprite = TW.HeyhoAnimation[0]
+        if (objA0.animation.sprite == 0x0f && objA0.value26 == 1)
+			objA0.animation.sprite = 0x0d
+		objA0.velocity.x = 0
+        objA0.velocity.y = 0
+	}
+}
+
+// MHZ1 boss objA0.animation.sprite analysis
+// 0x00 - 0x03 : front idle sprites from intro (head)
+// 0x0d : fully away from the camera (head)
+// 0x0f : fully away from the camera (headless)
+// 0x13 : starting to turn (headless)
+// 0x14 : sideways (headless)
+// 0x15 : idle (headless)
+
+constant array<u8> TW.HeyhoAnimation =
+{
+	// sprite, duration (minus one)
+	0x0f, 1,
+	0x0f, 1,
+	0x13, 3,
+	0x14, 3,
+	0x15, 3,
+}
+
+constant array<s8> TW.HeyhoXpiv =
+{
+	1, 2, 3, 4, 5
+}
+
+//# address-hook(0x085668) end(0x085692)
+function void fn085668() // update the turnaround
+{
+    base.fn085668()
+    if (objA0.mapping_offset == 0x186168 && objA0.value26 && TW_MHZ_HEYHO)
+    {
+		objA0.animation.timer--
+		if (s8(objA0.animation.timer) < 0)
+		{
+			objA0.position.x.u16 -= TW.HeyhoXpiv[objA0.animation.frame]
+			
+			objA0.animation.frame = min(objA0.animation.frame+1, (TW.HeyhoAnimation.length()/2)-1)
+			
+			objA0.position.x.u16 += TW.HeyhoXpiv[objA0.animation.frame]
+			
+			objA0.animation.sprite = TW.HeyhoAnimation[objA0.animation.frame*2]
+			if (objA0.animation.sprite == 0x0f && objA0.value26 == 1)
+				objA0.animation.sprite = 0x0d
+			else if (objA0.animation.sprite == 0x15 && objA0.value26 == 1)
+				objA0.animation.sprite = 0
+			
+			objA0.animation.timer = TW.HeyhoAnimation[1+objA0.animation.frame*2]
+		}
+    }
+}
+
+//# address-hook(0x0757ba) end(0x0757ba)
+function void fn0757ba() // spawn heyho giblets on death
+{
+	base.fn0757ba()
+	if (!TW_MHZ_HEYHO)
+		return
+	for (u8 i = 0; i < 14; i++) // it's so weird that there's 14 sprites. that's exactly what Origins does though!
+	{
+		if (i == 9 && objA0.animation.sprite == 0x15)
+			continue
+		if (allocDynamicObjectStd())
+		{
+			objA1.update_address = makeCallable(TW.HeyhoGib)
+			objA1.animation.sprite = i
+			objA1.position.x.u16 = objA0.position.x.u16
+			objA1.position.y.u16 = objA0.position.y.u16
+			objA1.box_size.x = 20
+			objA1.box_size.y = 20
+			objA1.render_flags = objA0.render_flags
+			objA1.sprite_priority = objA0.sprite_priority
+			if (i == 1 || i == 4 || (i >= 9 && i <= 12))
+				objA1.sprite_attributes |= sprite_attribute.FLIP_X
+			TW.applyObjectVelocities(2 * (i + 11), false)
+		}
+	}
+}
+
+function void TW.HeyhoGib()
+{
+	// it just helps to have this so it'll have a unique update address for renderhooks.
+	TW.sharedParticleUpdate()
+}
+
+//# address-hook(0x07662a) end(0x076630)
+function void fn07662a() // the little tip of the satellite dish
+{
+	if (objA0.subtype2c != 0 && TW_GIBS)
+	{
+		A1 = 0xffff0000 + u16[A0 + 0x46]
+		if (objA1.update_address == 0x08565e)
+		{
+			objA0.update_address = makeCallable(TW.sharedParticleUpdate)
+			objA0.sprite_attributes |= sprite_attribute.PRIORITY
+			objA0.sprite_priority = 0x80
+			objA0.animation.sprite = 0x0c
+			objA0.velocity.y = -0x280
+			objA0.velocity.x = -0x280
+			TW.sharedParticleUpdate()
+			return
+		}
+	}
+	base.fn07662a()
+}
+
+//# address-hook(0x08565e) end(0x085662)
+function void fn08565e() // the dish of the satellite
+{
+	base.fn08565e()
+	if (objA0.countdown_callback == makeCallable(TW.sharedParticleUpdate) && objA0.countdown_value < 0 && TW_GIBS)
+	{
+		objA0.update_address = makeCallable(TW.sharedParticleUpdate)
+		objA0.sprite_attributes |= sprite_attribute.PRIORITY
+		objA0.sprite_priority = 0x80
+		objA0.velocity.y = -0x200
+		objA0.velocity.x = -0x200
+		TW.sharedParticleUpdate()
+	}
+}

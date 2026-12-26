@@ -1,0 +1,11 @@
+{
+	"character_sonic_surf_0x00":  { "File": "character_sonic_surfboard.bmp", "Rect": "1,6,64,60", "Center": "33,36" },
+	"character_sonic_surf_0x01":  { "File": "character_sonic_surfboard.bmp", "Rect": "66,6,64,60", "Center": "33,36" },
+	"character_sonic_surf_0x02":  { "File": "character_sonic_surfboard.bmp", "Rect": "131,6,64,60", "Center": "33,36" },
+	"character_sonic_surf_0x03":  { "File": "character_sonic_surfboard.bmp", "Rect": "196,6,64,60", "Center": "33,36" },
+	"character_sonic_surf_0x04":  { "File": "character_sonic_surfboard.bmp", "Rect": "261,6,64,60", "Center": "33,36" },
+	"character_sonic_surf_0x05":  { "File": "character_sonic_surfboard.bmp", "Rect": "326,6,64,60", "Center": "33,36" },
+	"character_sonic_surfjump_0x00":  { "File": "character_sonic_surfboard.bmp", "Rect": "392,6,56,60", "Center": "28,36" },
+	"character_sonic_surfjump_0x01":  { "File": "character_sonic_surfboard.bmp", "Rect": "449,6,56,60", "Center": "28,36" },
+	"character_sonic_surfjump_0x02":  { "File": "character_sonic_surfboard.bmp", "Rect": "506,6,56,60", "Center": "28,36" }
+}

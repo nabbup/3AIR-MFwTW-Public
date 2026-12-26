@@ -1,0 +1,382 @@
+/****************************/
+// i'm a dirty little thief!
+// a dirty little thief, i am!
+
+// (i used Amy Galore code as you'll come to see, but i still needed to make insane modifications to it to work with Tails and his similarly named appendages)
+// namely because of things Tails never needed to handle in the AIZ intro (proper level initialization and whatever)
+// thank you Reyna for letting me suffer with you on Amy Galore
+/****************************/
+
+function bool isSonicIntro()
+{
+	if (global.zone_act == 0x0000 && checkpoint.number == 0 && global.characters == CHARS_TAILS_ALONE)
+		return !Game.isTimeAttack() && TW.tailsIntro()
+	return base.isSonicIntro()
+}
+
+global u8 TW_TAILS_AIZINTRO
+function bool TW.tailsIntro()
+{
+	return TW_TAILS_AIZINTRO && global.characters == CHARS_TAILS_ALONE && !u8[0xffffe654] && System.getGlobalVariableValueByName("SwapForce.Active") == 0
+}
+
+//# address-hook(0x001746) end(0x001770)
+function void FillPatternLoadingCues() // fix ROM data lives icon being sonic's. using this version of the function because of DAGE
+{
+	if (D0 == 1 && TW.tailsIntro()) // sonic's lives icon/nametag value
+		D0 = (global.region_code & 0x80) ? 0x07 : 0x52
+	base.FillPatternLoadingCues()
+}
+
+//# address-hook(0x067514) end(0x067514)
+function void fn067514()
+{
+	if (TW.tailsIntro())
+	{
+		base.fn067514()
+		u16[A0 + 0x40] = 11
+	}
+	else
+		base.fn067514()
+}
+
+//sets when the plane descends into the water
+//# address-hook(0x067572) end(0x067592)
+function void fn067572()
+{
+	if (TW.tailsIntro())
+	{
+		objA0.base_state = 0x08
+		objA0.velocity.x = 0x30
+		objA0.velocity.y = 0x80
+		u16[A0 + 0x3a] = 95
+	}
+	else
+		base.fn067572()
+}
+
+//decides the timer before switching from state 0x06 to 0x08
+//# address-hook(0x067536) end(0x06755c)
+function void fn067536()
+{
+	if (TW.tailsIntro())
+	{
+		base.fn067536()
+		u16[A0 + 0x40] = 11
+		objA0.countdown_value = 395
+	}
+	else
+		base.fn067536()
+}
+
+//handles descension timer
+//# address-hook(0x067594) end(0x0675be)
+function void fn067594()
+{
+	if (TW.tailsIntro())
+	{
+		UpdateMovementStraight()
+		--u16[A0 + 0x3a]
+		if (u16[A0 + 0x3a] == 0) //resets x and y velocity to stop descension and changes the state
+		{
+			objA0.velocity.x = 0
+			objA0.velocity.y = 0
+			u16[A0 + 0x3a] = 1
+			objA0.base_state = 0x0a
+		}
+	}
+	else
+		base.fn067594()
+}
+
+//spawns in initial wave object
+//# address-hook(0x0675c0) end(0x0675f6)
+function void fn0675c0()
+{
+	if (TW.tailsIntro())
+	{
+		--u16[A0 + 0x3a]
+		if (u16[A0 + 0x3a] == 0)
+		{
+			//Log = 1
+			u16[A0 + 0x3a] = 6	
+			spawnChildObject(0x0678a0, 0x00, 0, 78)
+		}
+		
+		if (s16[0xffffb000 + 0x10] >= 0xa18)
+		{
+			u16[A0 + 0x3a] = 1
+			objA0.base_state = 0x0c
+			u16[A0 + 0x40] = 11
+		}
+	}
+	else
+		base.fn0675c0()
+}
+
+//updates state to 0x0e
+//# address-hook(0x067614) end(0x067622)
+function void fn067614()
+{
+	if (TW.tailsIntro())
+	{
+		--u16[A0 + 0x3a]
+		if (u16[A0 + 0x3a] == 0)
+		{
+			u16[A0 + 0x3a] = 6	
+			//AmyMISC.OriginsSandDust.Spawn()
+		}
+		
+		if (s16[0xffffb000 + 0x10] > 0xd2e)
+		{
+			objA0.base_state = 0x0e
+			u16[A0 + 0x3a] = 1
+			u16[A0 + 0x3b] = 1
+			char.animation.timer = 3
+			objA0.velocity.y = -0x40
+		}
+		
+		return
+	}
+	else
+		base.fn067614()
+}
+
+//velocity of the plane reducing as it reaches the island
+//# address-hook(0x067624) end(0x06764c)
+function void fn067624()
+{
+	if (TW.tailsIntro())
+	{
+		UpdateMovementStraight()
+			
+		--objA0.animation.timer
+		if (objA0.animation.timer == 0) //Plane slowing down and Amy jumps
+		{
+			objA0.animation.timer = 9
+			if (u16[A0 + 0x40] > 0)
+				u16[A0 + 0x40] -= 1
+		}
+		if (u16[A0 + 0x40] == 0)
+		{
+			objA0.base_state = 0x10
+			playSound(SFX_JUMP)
+			objA0.position.x.u16 -= 0x30
+			objA0.position.y.u16 += 0x20
+			objA0.velocity.y = -0x600
+			objA0.velocity.x = 0x380
+			u16[A0 + 0x40] = 0x600 >> 8
+			
+			char.animation.timer = -1
+			u8 stateback = char.state
+			char.state = char.state.ROLLING
+			char.character = CHARACTER_TAILS
+			updateSonicAnimationRolling()
+			char.state = stateback
+		}
+	}
+	else
+		base.fn067624()
+}
+
+//decides when jump ends & gravity simulation
+//# address-hook(0x06764e) end(0x067672)
+function void fn06764e()
+{
+	if (TW.tailsIntro())
+	{
+		u8[0xffffcc0a + 0x04] &= ~render_flag.WORLD
+		objA0.position.x += objA0.velocity.x << 6
+		
+		s16 vx = objA0.velocity.x
+		// Air drag
+		if (char.velocity.y < 0 && char.velocity.y >= -0x400)  // Not when falling or going up too fast
+		{
+			s16 drag = vx >> 5		// Do not divide here, as it rounds differently for negative numbers
+			if (drag != 0)
+			{
+				vx -= drag
+				if (drag > 0)
+					vx = max(vx, 0)
+				else
+					vx = min(vx, 0)
+			}
+		}
+
+		char.velocity.x = vx
+		
+		objA0.position.y += objA0.velocity.y << 8
+		objA0.velocity.y += 0x38
+		
+		u8 stateback = char.state
+		char.state = char.state.ROLLING
+		char.character = CHARACTER_TAILS
+		char.groundspeed = 0x300
+		updateSonicAnimationRolling()
+		char.state = stateback
+		
+		if (objA0.velocity.y > 0 && objA0.position.y.u16 >= 0x10e)
+		{
+			objA0.base_state = 0x12
+		}
+	}
+	else
+		base.fn06764e()
+}
+
+//running & initialisation
+//# address-hook(0x067674) end(0x0676aa)
+function void fn067674()
+{
+	if (TW.tailsIntro())
+	{
+		if (u16[0xffffb000 + 0x10] >= 0x13d2)
+		{
+			u8[0xffffcc0a + 0x04] |= render_flag.WORLD
+			u16[0xffffcc0a + 0x30] = 0xb000
+			level.palettefx.state = 0
+			player1.control_override = 0
+			AfterBoss_Cleanup()
+			fn0851e4()
+
+			if (allocDynamicObjectStd())
+			{
+				// Show title card
+				objA1.update_address = addressof(TitleCard.Update)
+			}
+
+			global.level_started = -0x6f	// Let HUD fly in
+			hud.dirty.timer = 0x80
+			timer.alldata = 0
+			hud.dirty.lives = 0x01
+			Object.TriggerUnloading()
+
+		#if STANDALONE
+			Game.endSkippableCutscene()
+		#endif
+			
+			A1 = 0xffffb000
+			u8[A1 + 0x05] = 0x02
+			s16[A1 + 0x1c] = 0x600
+			objA1.position.y.u16 = 0x041e
+			objA1.state = char.state.RUNNING
+			objA1.animation.sprite = objA0.animation.sprite
+			objA1.animation.frame = objA0.animation.frame
+			objA1.animation.timer = objA0.animation.timer
+			u8[A1 + 0x2e] = 0
+			
+			UnloadObject()
+			return
+		}
+		else if (objA0.position.y.u16 > 0x10e)
+			objA0.position.y.u16 -= 1
+		
+		char.groundspeed = 0x600
+		updateSonicAnimationRunning()
+	}
+	else
+		base.fn067674()
+}
+
+//# address-hook(0x0160d2)
+function void TailsTails.Update()
+{
+	// evil
+	if (!global.level_started && global.zone_act == 0x0000 && TW.tailsIntro() && !(objA0.render_flags & render_flag.WORLD))
+	{
+		u16[A0 + 0x30] = 0xb172
+		u8 state = u8[0xffffb172 + 0x20]
+		u8[0xffffb172 + 0x20] = u8[0xffffb172 + 0x05] == 0x10 ? char.state.ROLLING : char.state.RUNNING
+		base.TailsTails.Update()
+		u8[0xffffb172 + 0x20] = state
+		return
+	}
+	base.TailsTails.Update()
+}
+
+//Keep the tornado in place and delete the tornado
+//# address-hook(0x0677ce) end(0x0677fa)
+function void fn0677ce()
+{
+	A1 = 0xffff0000 + u16[A0 + 0x46]
+	if (TW.tailsIntro() && objA1.base_state >= 0x10)
+	{
+		if (objA1.base_state >= 0x12)
+		{
+			Object.TriggerUnloading()
+			return
+		}
+		
+		objA0.position.x -= 0x600 << 8
+		DrawObject()
+	}
+	else
+		base.fn0677ce()
+}
+
+// waves
+//# address-hook(0x0678da) end(0x0678fa)
+function void AIZIntro.WaveEffect.Update()
+{
+	if (TW.tailsIntro())
+	{
+		if objA0.position.x.u16 <= 0x60
+		{
+			UnloadObject()
+		}
+		else
+			base.AIZIntro.WaveEffect.Update()
+	}
+	else
+		base.AIZIntro.WaveEffect.Update()
+}
+
+//# address-hook(0x01c4d0) end(0x01c54e)
+function void fn01c4d0()
+{
+	if (TW.tailsIntro())
+	{
+		global.characters = CHARS_SONIC_AND_TAILS
+		base.fn01c4d0()
+		global.characters = CHARS_TAILS_ALONE
+		return
+	}
+	base.fn01c4d0()
+}
+
+//# address-hook(0x01c46e) end(0x01c4ce)
+function void fn01c46e()
+{
+	if (TW.tailsIntro())
+	{
+		global.characters = CHARS_SONIC_AND_TAILS
+		base.fn01c46e()
+		global.characters = CHARS_TAILS_ALONE
+		return
+	}
+	base.fn01c46e()
+}
+
+function bool Standalone.onWriteToSpriteTable(s16 px, s16 py, u16 renderQueue)
+{
+	// tails AIZ intro stuff
+	if (TW.tailsIntro())
+	{
+		// "player"
+		if (objA0.update_address == 0x067472)
+		{
+			if (objA0.base_state < 0x10)
+				return true
+			else return Standalone.drawCharacterSprite(CHARACTER_TAILS, 0, px, py, false)
+		}
+		// pilot (to make it tails)
+		if (objA0.update_address == 0x0677ce || objA0.update_address == 0x067800 && global.characters == CHARS_TAILS_ALONE)
+		{
+			global.characters = CHARS_SONIC_AND_TAILS
+			bool base = base.Standalone.onWriteToSpriteTable(px, py, renderQueue)
+			global.characters = CHARS_TAILS_ALONE
+			return base
+		}
+	}
+	return base.Standalone.onWriteToSpriteTable(px, py, renderQueue)
+}

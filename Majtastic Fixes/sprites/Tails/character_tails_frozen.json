@@ -1,0 +1,6 @@
+{
+	"character_tails_frozen_0x00":  { "File": "character_tails_frozen.bmp", "Rect": "2,11,40,32", "Center": "20,21" },
+	"character_tails_frozen_0x01":  { "File": "character_tails_frozen.bmp", "Rect": "46,11,40,32", "Center": "20,21" },
+	"character_tails_frozen_0x02":  { "File": "character_tails_frozen.bmp", "Rect": "88,11,40,32", "Center": "20,21" },
+	"character_tails_frozen_0x03":  { "File": "character_tails_frozen.bmp", "Rect": "130,11,40,32", "Center": "20,21" }
+}

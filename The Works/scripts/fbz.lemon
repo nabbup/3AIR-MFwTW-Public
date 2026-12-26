@@ -1,0 +1,260 @@
+global u8 TW_FBZ_UNUSEDHEAD
+//# address-hook(0x067be6) end(0x067c36)
+function void fn067be6() // restore eggman's unused FBZ hanging sprite
+{
+	base.fn067be6()
+	if (objA0.animation.sprite == 0 && TW_FBZ_UNUSEDHEAD)
+	{
+		A1 = 0xffff0000 + u16[A0 + 0x44]
+		objA0.animation.sprite = (objA1.flags38 & 0x04) ? 1 : 0			// Looking/normal faces
+	}
+}
+
+//# address-hook(0x07065c) end(0x0706a6)
+function void fn07065c() // set unused face flag on boss init
+{
+	base.fn07065c()
+	objA0.box_size.y += 0x10 // reducing pop in when the boss falls down
+	objA0.flags38 |= 0x04
+}
+
+//# address-hook(0x070700) end(0x070718)
+function void fn070700() // and then take the flag off
+{
+	base.fn070700()
+	objA0.flags38 &= ~0x04
+}
+
+global u8 TW_FBZ_SHIMMY
+//# address-hook(0x070dac) end(0x070dc6)
+function void fn070dac() // FBZ boss gets to shimmy up and down (like Origins)
+{
+	base.fn070dac()
+	if (TW_FBZ_SHIMMY)
+		objA0.position.y.u16 = objA1.position.y.u16 - D1.u16 + 0x78
+}
+
+//# address-hook(0x0707f6) end(0x070834)
+function void fn0707f6() // fix one frame bug where the bottom of the FBZ2 boss machinery is missing
+{
+	base.fn0707f6()
+	if (objA0.update_address == 0x085668)
+		DrawObject()
+}
+
+//# address-hook(0x08498c) end(0x08499e)
+function void fn08498c()
+{
+	base.fn08498c()
+	if (objA1.base_state == 0x08 && objA0.update_address == 0x067b96) // replaced by standard egg head by code below
+		UnloadObject()
+}
+
+//# address-hook(0x068036) end(0x068042)
+function void fn068036()
+{
+	base.fn068036()
+	objA0.box_size.y = 0x30 // make the eggmobile dome visible while moving up
+	spawnChildObject(0x067aca, 0x00, 0, -28)
+}
+
+global u8 TW_FBZ_FANS
+//# address-hook(0x03c1ee) end(0x03c202)
+function void fn03c1ee()
+{
+	base.fn03c1ee()
+	// sonic mania moment
+	if (TW_FBZ_FANS)
+	{
+		D0.u16 = (objA0.subtype2c & 0x7f) * 8
+		u16[A0 + 0x36] = D0.u16
+		u16[A0 + 0x38] = D0.u16 + 0x10
+	
+		D6 = 0
+		A1 = 0xffffb000
+		TW.FBZFan()
+
+		A1 = 0xffffb04a
+		TW.FBZFan()
+	}
+}
+
+function void TW.FBZFan()
+{
+	// this stuff is scuffed as hell but i don't care LMAO
+	if (debug_mode.state != 0 && A1 == 0xffffb000)
+		return
+	
+	u16 width = 0x68
+	bool inRangeX = objA1.position.x.u16 >= (objA0.position.x.u16 - width) && objA1.position.x.u16 <= (objA0.position.x.u16 + width)
+	if (inRangeX)
+	{
+		// only put the fan effect on the highest FBZ blade within a certain range
+		u32 a1back = A1
+		A1 = 0xffffb000
+		u16 highest = 0xffff
+		for (u8 i = 0; i < 0x6d; ++i) // Iterate through all objects
+		{
+			if (objA1.position.x.u16 == objA0.position.x.u16 && objA1.position.y.u16 < highest && objA1.update_address == 0x03c1ee)
+				highest = objA1.position.y.u16
+			A1 += 0x4a
+		}
+		A1 = a1back
+		if (objA0.position.y.u16 != highest)
+			return
+	}
+	u16 height = 0x40
+	
+	if (objA1.state == char.state.LIFTED)
+		objA1.animation.timer = min(objA1.animation.timer, 3)
+	
+	if (u8[A1 + 0x05] >= base_state.HURT || !inRangeX)
+		return
+
+	if (u8[A1 + 0x2e] != 0)
+	{
+		A3 = 0xffff0000 + u16[A1 + 0x42]
+		if (u32[A3] != 0x03f51c && u32[A3] != 0x03f572)
+			return
+
+		D1 = 0
+		D1.u16 = u8[0xfffffe84] + objA1.position.y.u16 + u16[A0 + 0x36] - objA0.position.y.u16
+		if (D1.s16 >= 0 && D1.u16 < u16[A0 + 0x38])
+		{
+			D1.u16 -= u16[A0 + 0x36]
+			if (D1.s16 >= 0)
+			{
+				D1.u16 ^= 0xffff
+				D1.u16 *= 2
+			}
+
+			D1.u16 += u16[A0 + 0x36]
+			D1.s16 = -D1.s16
+			D1.s16 >>= 6
+			
+			objA1.position.y.u16 += D1.u16
+			if (D2.u16 == 0)
+			{
+				D2 = 1
+				u16[A3 + 0x14] += D1.u16
+			}
+		}
+	}
+	else
+	{
+		D1 = u8[0xfffffe84] + objA1.position.y.u16 - objA0.position.y.u16 + 0x20
+		if (D1.s16 >= 0 && D1.u16 < 0x30)
+		{
+			D1.u16 -= 0x40
+			if (D1.s16 >= 0)
+			{
+				D1.u16 ^= 0xffff
+				D1.u16 *= 2
+			}
+
+			D1.u16 += 0x40
+			D1.s16 = -D1.s16
+			D1.s16 >>= 4
+			objA1.position.y.u16 += D1.u16
+			objA1.flags2a |= char.flag.IN_AIR
+			objA1.flags2a &= ~char.flag.CONTROL_LOCK
+			objA1.velocity.y = 0
+			u8[A1 + 0x2f] = 0
+			u8[A1 + 0x40] = 0
+			
+			// cool sounds dot wav
+			playSound(0xd3)
+			playSound(0xcf)
+
+		#if STANDALONE
+			// Fix for bug when Tails carries other player and gets caught by the upwind
+			if (u8[A1 + 0x38] == CHARACTER_TAILS && tails.carrying)
+			{
+				u8[0xffffb000 + 0x2a] |= char.flag.IN_AIR
+				u8[0xffffb000 + 0x2e] = 0
+			}
+		#endif
+
+
+			u16[A1 + 0x1c] = 1
+			objA1.state = char.state.LIFTED
+		}
+	}
+}
+
+//# address-hook(0x052c42) end(0x052c70)
+function void fn052c42()
+{
+	base.fn052c42()
+	TW.handleFBZColors(false)
+}
+
+//# address-hook(0x05327e) end(0x0532b2)
+function void fn05327e()
+{
+	base.fn05327e()
+	TW.handleFBZColors(false)
+}
+
+//# translated(0x052cd8) end(0x052d0c)
+function void fn052cd8()
+{
+	base.fn052cd8()
+	TW.handleFBZColors(false)
+}
+
+//# address-hook(0x05285c) end(0x0528ba)
+function void InitLevelScrolling.FBZ1()
+{
+	base.InitLevelScrolling.FBZ1()
+	TW.handleFBZColors(true)
+}
+
+global u8 TW_FBZ_SKY
+function void TW.handleFBZColors(bool isFading)
+{
+	if (!TW_FBZ_SKY)
+		return
+	u32 baseaddress = isFading ? 0xfffffce2 : 0xfffffc62
+	if (u8[0xffffeed6] != 0xff)
+	{
+		// pull from ROM address
+		u16[baseaddress] = u16[0x0a90de]
+		u16[baseaddress+0x12] = u16[0x0a90f0]
+		return
+	}
+	u16[baseaddress] = u16[baseaddress+0x08]
+	u16[baseaddress+0x12] = u16[baseaddress+0x06]
+}
+
+global u8 TW_FBZ_MONKEYBARS
+//# address-hook(0x03aa7e) end(0x03ac36)
+function void fn03aa7e()
+{
+	if (TW_FBZ_MONKEYBARS < 2)
+	{
+		base.fn03aa7e()
+		if (TW_FBZ_MONKEYBARS == 0)
+			globalCameraOffsetX = 0
+		return
+	}
+	s8 prev06 = u8[A2 + 0x06]
+	u8 prev04 = u8[A2 + 0x04]
+	u8 prev08 = u8[A2 + 0x08]
+	base.fn03aa7e()
+	if (A1 == 0xffffb000 && u8[A2])
+	{
+		if (prev04 == 0 && u8[A2 + 0x06] == 0)
+			return
+		u8 loop = prev08 != u8[A2 + 0x08] ? 2 : 1 // true when the cycle doesn't break out from the while loop
+		globalCameraOffsetX = 0
+		for (u8 i = 0; i < loop; i++)
+		{
+			// the only bit from unlocked
+			s8 offset = u8[A2+0x02] * 2 - 1
+			camera.position.x.u16 -= offset
+			if (((prev06 + 3) & 3) == 0)
+				camera.position.x.u16 -= offset
+		}
+	}
+}

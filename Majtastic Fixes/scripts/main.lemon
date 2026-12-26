@@ -1,0 +1,633 @@
+#if false // i'm tired of seeing this screen
+#if GAMEAPP >= 0x22080600	// Check for game build from August 2022 or later
+function bool SHCSplash.shouldShowUpAfterStartup()
+{
+	return true
+}
+#endif
+#endif
+
+global u8 MF.ENDPOSES
+
+function string getCharacterTornadoSpriteKey(u8 character)
+{
+	string base = base.getCharacterTornadoSpriteKey(character)
+	if (base == "tornado_tails" && (objA0.update_address == 0x05ebb4 || objA0.update_address == 0x0677ce || objA0.update_address == 0x067800))
+		return stringformat("%s_0x%02x", base, (level.framecounter/3) & 0x01)
+	return base
+}
+
+function string getCharacterEndPoseSpriteKey(u8 character, bool isSuperActive)
+{
+	string base = base.getCharacterEndPoseSpriteKey(character, isSuperActive)
+	if ((base == "endpose_supersonic" || base == "endpose_sonic" || base == "endpose_tails") && MF.ENDPOSES == 1)
+		return stringformat("%s_nab", base)
+	return base
+}
+
+//# address-hook(0x05e334) end(0x05e3ae)
+function void fn05e334() // load super palette
+{
+	base.fn05e334()
+	if (objA0.mapping_offset == 0x0607e6 && !isMainCharacter(CHARACTER_KNUCKLES) && MF.ENDPOSES == 0)
+	{
+		D0.u16 = screenmover_target.right
+		A1 = u32[0x05e3b4 + D0.u16]
+		string key = isMainCharacter(CHARACTER_TAILS) ? "mf_endpose_tails" : "mf_endpose_sonic"
+		u8 variant = isMainCharacter(CHARACTER_SONIC) && D0.u16 == 8 ? 1 : 0
+		MF.injectEndposePalette(A1, key, variant)
+		// reload the endpose palette in third palette line
+		copyMemory(0xfffffc40, A1, 0x20)
+	}
+}
+
+function bool UpdatePaletteEffects.SuperForm.endpose()
+{
+	bool base = base.UpdatePaletteEffects.SuperForm.endpose()
+	if (base == false) // "original style"
+	{
+		u8 characterVersion = isMainCharacter(CHARACTER_SONIC) ? ((objA0.subtype2c == 0x02) ? 0 : 1) : (getMainCharacter() + 1)
+		if (characterVersion == 3 || characterVersion >= 2 && MF.ENDPOSES == 1) // not necessary to do this for knuckles or refined og tails
+			return false
+		MF.endPosePaletteCycling(characterVersion)
+		return true
+	}
+	return base
+}
+
+function void MF.endPosePaletteCycling(u8 characterVersion)
+{
+	//  - 0x00 = Hyper Sonic
+	//  - 0x01 = Super Sonic
+	//  - 0x02 = Super/Hyper Tails
+	if (characterVersion <= 1)
+	{
+		u8 frame = objA0.animation.frame/6
+		u16 nextFrame = (objA0.animation.frame + 6) % objA0.value3a
+		u8 cycles = characterVersion == 0 ? 0x05 : 0x07
+		u16 blendFactor = objA0.animation.timer * 0x100 / cycles
+		
+		if (characterVersion == 1 && frame == 3)
+			frame = 1
+		else if (characterVersion == 0)
+			frame += 3
+		System.loadExternalPaletteData("mf_endpose_sonic", frame+2, 0x800000, 4)
+		for (u8 k = 0; k < 4; k++)
+			u16[0xfffffc44 + k*2] = packColorExt(u32[0x800000 + k * 4])
+		
+		--objA0.animation.timer
+		if (objA0.animation.timer < 0 || objA0.animation.timer > cycles)
+		{
+			objA0.animation.timer = cycles - 1
+			objA0.animation.frame = nextFrame
+		}
+	}
+	else if (characterVersion == 2)
+	{
+		u16 nextFrame = (objA0.animation.frame + 10) % 60
+		u8 cycles = 0x0c
+		System.loadExternalPaletteData("mf_endpose_tails", MF.TailsLines[objA0.animation.frame/0x0a]+1, 0x800000, 4)
+		for (u8 k = 0; k < 4; k++)
+			u16[0xfffffc44 + k*2] = packColorExt(u32[0x800000 + k * 4])
+		
+		--objA0.animation.timer
+		if (objA0.animation.timer < 0 || objA0.animation.timer > cycles)
+		{
+			objA0.animation.timer = cycles - 1
+			objA0.animation.frame = nextFrame
+		}
+	}
+}
+
+constant array<u8> MF.TailsLines = 
+{
+	0,
+	1,
+	2,
+	3,
+	2,
+	1,
+}
+
+function void UpdatePaletteEffects.SuperForm.endpose.smoothedVersion(u8 characterVersion)
+{
+	// Update ongoing palette effect
+	if (characterVersion <= 1)
+	{		
+		// Super/Hyper Sonic
+		u8 cycles = (Game.getSetting(SETTING_GFX_ANTIFLICKER) == 2) ? 0x18 : 0x0c
+		u8 line1 = objA0.animation.frame/6
+		u16 nextFrame = (objA0.animation.frame + 6) % objA0.value3a
+		u8 line2 = nextFrame/6
+		
+		u16 blendFactor = objA0.animation.timer * 0x100 / cycles
+		if (characterVersion == 1)
+		{
+			if (line1 == 3)
+				line1 = 1
+			if (line2 == 3)
+				line2 = 1
+		}
+		else if (characterVersion == 0)
+		{
+			line1 += 3
+			line2 += 3
+		}
+		
+		System.loadExternalPaletteData("mf_endpose_sonic", line1+2, 0x800000, 4)
+		System.loadExternalPaletteData("mf_endpose_sonic", line2+2, 0x800010, 4)
+		
+		for (u8 k = 0; k < 4; k++)
+		{
+			u32 color1 = packColorExt(u32[0x800000 + k * 4])
+			u32 color2 = packColorExt(u32[0x800010 + k * 4])
+			u16[0xfffffc44 + k*2] = blendColorsPacked(color2, color1, blendFactor)
+		}
+
+		--objA0.animation.timer
+		if (objA0.animation.timer < 0 || objA0.animation.timer > cycles)
+		{
+			objA0.animation.timer = cycles - 1
+			objA0.animation.frame = nextFrame
+		}
+		return
+	}
+	else if (characterVersion == 2 && MF.ENDPOSES == 0)
+	{
+		// Super/Hyper Tails
+		u16 nextFrame = (objA0.animation.frame + 10) % 60
+		u32 address1 = 0x060c18 + objA0.animation.frame
+		u32 address2 = 0x060c18 + nextFrame
+		u8 cycles = 0x0c
+		u16 blendFactor = u16(objA0.animation.timer) * 0x100 / cycles
+		
+		u8 line1 = MF.TailsLines[(objA0.animation.frame/0x0a)]
+		u8 line2 = MF.TailsLines[(nextFrame/0x0a)]
+		System.loadExternalPaletteData("mf_endpose_tails", line1+1, 0x800000, 4)
+		System.loadExternalPaletteData("mf_endpose_tails", line2+1, 0x800010, 4)
+		
+		for (u8 k = 0; k < 4; k++)
+		{
+			u32 color1 = packColorExt(u32[0x800000 + k * 4])
+			u32 color2 = packColorExt(u32[0x800010 + k * 4])
+			u16[0xfffffc44 + k*2] = blendColorsPacked(color2, color1, blendFactor)
+		}
+		
+		--objA0.animation.timer
+		if (objA0.animation.timer < 0 || objA0.animation.timer > cycles)
+		{
+			objA0.animation.timer = cycles - 1
+			objA0.animation.frame = nextFrame
+		}
+		return
+	}
+	base.UpdatePaletteEffects.SuperForm.endpose.smoothedVersion(characterVersion)
+}
+
+function void MF.injectEndposePalette(u32 address, string palette, u8 variant)
+{
+	u16 numColors = System.loadExternalPaletteData(palette, variant, 0x800000, 0x20)
+	for (u8 i = 0; i < numColors; ++i)
+	{
+		u32 rgba = u32[0x800000 + i * 4]
+		u16[address + i * 2] = packColorExt(rgba)
+	}
+}
+
+constant array <u8> supersoniccrouchdata =
+{
+	5, 0x9b, 0x9c, 0xff
+}
+constant array <u8> sonicdropdashdata =
+{
+	0, 0x96, 0x97, 0x96, 0x98, 0x96, 0x99, 0x96, 0x9a, 0xff
+}
+constant array <u8> tailsledgedata =
+{
+	8, 0xd1, 0xd2, 0xd3, 0xd2, 0xff
+}
+
+global u8 MF.TAILSLEDGE
+
+// idk a better spot to put this in
+function void checkForBalancing()
+{
+	if (char.character != CHARACTER_TAILS || u8[A0 + 0x29] > 4 || majtastic.isECF() || !MF.TAILSLEDGE)
+	{
+		base.checkForBalancing()
+		return
+	}
+	s8 balancing = 0
+	
+	if (char.flags & char.flag.ON_OBJECT)
+	{
+		// Standing on an object, get its address in RAM
+		A1 = 0xffff0000 + char.object_standing_on
+
+		// Some kind of "no balancing here" flag?
+		//  -> I could not find any use-case for it, but using it in AIR for the mgz_spinwheeltrigger
+		if ((u8[A1 + 0x2a] & 0x80) == 0)
+		{
+			D1.u16 = objA1.box_size.x + char.position.x.u16 - objA1.position.x.u16
+			D2.u16 = objA1.box_size.x * 2 - 2
+
+			if (D1.s16 < 2)
+				balancing = -1
+			else if (D1.s16 >= D2.s16)
+				balancing = 1
+		}
+	}
+	else
+	{
+		// Not on an object
+		D3.u16 = char.position.x.u16
+		Character.checkGroundEdgeCollision()
+
+		if (D1.s16 >= 0x0c)
+		{
+			if (char.angle_sensor_1 == 0x03)
+				balancing = 1
+			
+			else if (char.angle_sensor_2 == 0x03)
+				balancing = -1
+		}
+	}
+
+	if (balancing != 0)
+	{
+		if (char.flags & char.flag.FACING_LEFT)
+			balancing *= -1
+		// Set balancing state 1 or 2 depending on ledge and direction (like CD and Mania)
+		char.state = balancing == -1 ? char.state.BALANCING1 : char.state.BALANCING2
+	}
+}
+
+function u16 TW.tailsLedgeTailPositions(u8 state)
+{
+	if (MF.TAILSLEDGE)
+	{
+		if (state == char.state.BALANCING1)
+			return 0x0406
+		else if (state == char.state.BALANCING2)
+			return 0xfe00
+	}
+	return base.TW.tailsLedgeTailPositions(state)
+}
+
+function void updateSonicAnimationStanding()
+{
+	if ((char.state == char.state.BALANCING2 && A1 == 0x015b93 || char.state == char.state.BALANCING1 && A1 == 0x015b6a) && MF.TAILSLEDGE)
+	{
+		D1.u8 = char.flags & char.flag.FACING_LEFT
+		char.render_flags = (char.render_flags & ~(render_flag.FLIP_X | render_flag.FLIP_Y)) | D1.u8
+		--char.animation.timer
+		if (s8(char.animation.timer) < 0)
+		{
+			D0.u8 = tailsledgedata[char.animation.frame + 1]
+			char.animation.timer = tailsledgedata[0]
+			if (D0.u8 == 0xff)
+			{
+				// Loop animation
+				char.animation.frame = 1
+				char.animation.sprite = tailsledgedata[1]
+			}
+			else
+			{
+				// Advance to next frame
+				char.animation.sprite = D0.u8
+				++char.animation.frame
+			}
+			if (char.state == char.state.BALANCING2)
+				char.animation.sprite += 3
+		}
+		return
+	}
+	
+	if (super.active && char.state == char.state.COWERING && A1 == 0x012ca1)
+	{
+		D1.u8 = char.flags & char.flag.FACING_LEFT
+		char.render_flags = (char.render_flags & ~(render_flag.FLIP_X | render_flag.FLIP_Y)) | D1.u8
+		--char.animation.timer
+		if (s8(char.animation.timer) < 0)
+		{
+			D0.u8 = supersoniccrouchdata[char.animation.frame + 1]
+			char.animation.timer = supersoniccrouchdata[0]
+			if (D0.u8 == 0xff)
+			{
+				// Loop animation
+				char.animation.frame = 2
+				char.animation.sprite = supersoniccrouchdata[2]
+			}
+			else
+			{
+				// Advance to next frame
+				char.animation.sprite = D0.u8
+				++char.animation.frame
+			}
+		}
+		return
+	}
+	if (char.state == char.state.SONIC_DROPDASH && A1 == 0x012c24)
+	{
+		D1.u8 = char.flags & char.flag.FACING_LEFT
+		char.render_flags = (char.render_flags & ~(render_flag.FLIP_X | render_flag.FLIP_Y)) | D1.u8
+		--char.animation.timer
+		if (s8(char.animation.timer) < 0)
+		{
+			D0.u8 = sonicdropdashdata[char.animation.frame + 1]
+			char.animation.timer = sonicdropdashdata[0]
+			if (D0.u8 == 0xff)
+			{
+				// Loop animation
+				char.animation.frame = 1
+				char.animation.sprite = sonicdropdashdata[1]
+			}
+			else
+			{
+				// Advance to next frame
+				char.animation.sprite = D0.u8
+				++char.animation.frame
+			}
+		}
+		return
+	}
+	base.updateSonicAnimationStanding()
+}
+
+function bool majtastic.isECF()
+{
+	#if EXTRA_CHARACTER_FRAMEWORK_ACTIVE
+	// TODO: better fix
+	return getECFCharBufferName(A0)
+	#endif
+	return false
+}
+
+function u16 Standalone.getModdedAnimationSpriteEx(u8 character, u8 animationSprite)
+{
+	if global.characters <= CHARS_SONIC_ALONE && (char.state == char.state.SONIC_DROPDASH && (tableLookupAddress(0x012aa6, char.state * 2) == 0x012c24) && character == CHARACTER_SONIC && !majtastic.isECF())
+		return 0
+	return base.Standalone.getModdedAnimationSpriteEx(character, animationSprite)
+}
+
+// This function is here only for script mods that want to change or extend the character sprites
+function u64 Standalone.getModdedAnimationSpriteKey(u8 character, u16 animationSpriteEx)
+{
+	if (character == CHARACTER_TAILS && char.state == char.state.DROWNED)
+	{
+		return "character_tails_drown"
+	}
+	if global.characters <= CHARS_SONIC_ALONE && (char.state == char.state.SONIC_DROPDASH && (tableLookupAddress(0x012aa6, char.state * 2) == 0x012c24) && character == CHARACTER_SONIC && !majtastic.isECF())
+	{
+		string newsprite = stringformat("character_sonic_dropdash_%d", objA0.animation.sprite-0x96)
+		if (objA0.animation.sprite != 0x96 && Renderer.hasCustomSprite(newsprite))
+			return newsprite
+		else return "character_sonic_dropdash_5"
+	}
+	return base.Standalone.getModdedAnimationSpriteKey(character, animationSpriteEx)
+}
+
+global u8 MF.SHIELD
+
+function bool Standalone.onWriteToSpriteTable(s16 px, s16 py, u16 renderQueue)
+{
+	if (objA0.update_address == 0x01952a && (u8[0xffff0000 + objA0.shield.character_address + 0x2b] & char.bonus.ANY_SHIELD) && MF.SHIELD) // classic shield
+	{
+		Renderer.drawSprite("mf_shield_classic_overlay", px, py, 0x00, (objA0.sprite_attributes & sprite_attribute.PRIORITY) ? SPRITE_FLAG_PRIO : 0, renderQueue)
+		u8 anim = (level.framecounter >> 2) % 4
+		if (MF.SHIELD == 1) // dithered
+		{
+			if (level.framecounter & 0x01)
+				Renderer.drawSprite(stringformat("mf_shield_classic_0%d", anim), px, py, 0x00, (objA0.sprite_attributes & sprite_attribute.PRIORITY) ? SPRITE_FLAG_PRIO : 0, renderQueue)
+			else
+				Renderer.drawSprite(stringformat("mf_shield_classic_0%d", anim), px, py, 0x00, (objA0.sprite_attributes & sprite_attribute.PRIORITY) ? SPRITE_FLAG_PRIO : 0, renderQueue-0x100)
+		}
+		else // translucent
+		{
+			if (level.framecounter & 0x01)
+				Renderer.drawSprite(stringformat("mf_modern_shield_classic_0%d", anim), px, py, 0x00, (objA0.sprite_attributes & sprite_attribute.PRIORITY) ? SPRITE_FLAG_PRIO : 0, renderQueue, 0, 224)
+			else
+				Renderer.drawSprite(stringformat("mf_modern_shield_classic_0%d", anim), px, py, 0x00, (objA0.sprite_attributes & sprite_attribute.PRIORITY) ? SPRITE_FLAG_PRIO : 0, renderQueue-0x100, 0, 128)
+		}
+		return true
+	}
+	
+	if (objA0.update_address == 0x00d42c) // data select character
+	{
+		if (objA0.compound.count >= 2 && MF.useNewPortraits()) // portrait stuff!
+		{
+			MF.renderDataSelectPortraits(px-0x28, py-0x78, renderQueue-1)
+			objA0.compound.count = 1
+		}
+		
+		if (!MF.dontRenderIcons() && objA0.compound.sprite1.animation.sprite != 0x0f && (u8[u32[A0 + 0x30]] & 0x80) == 0) // lives/continues icons
+		{
+			u8 character = clamp(s16(u16[A0 + 0x34])-1, 0, 2)
+			u8 atex = 0x40 + (character * 0x20)
+			string key = stringformat("%s_icons", getCharacterSelectSpriteKey(character))
+			if (Renderer.hasCustomSprite(key))
+				Renderer.drawSprite(key, px-0x10, py+0x08, atex, SPRITE_FLAG_PRIO, renderQueue, 0, 255)
+		}
+	}
+	return base.Standalone.onWriteToSpriteTable(px, py, renderQueue)
+}
+
+function bool MF.useNewPortraits()
+{
+	u8 zone = u16[A0 + 0x28]
+	if (objA0.animation.frame != 0x17 && MF.CHARPORTRAITS)
+	{
+		#if EXTRA_CHARACTER_FRAMEWORK_ACTIVE
+		u8 read = (A0.u16 - 0xb0de) / 0x4a
+		string name
+		#if GAMEAPP >= 0x26012400
+			name = ECF_Save_str[read - 1]
+		#else
+			name = System.getGlobalVariableValueByName(stringformat("ECF_Save%d_P1", read)) 
+		#endif
+		if (name != "") // some ECF is saved
+			return false
+		#endif
+		if (u16[A0 + 0x34] <= CHARS_SONIC_ALONE && objA0.value3b < 3)
+			return true
+		else if (u16[A0 + 0x34] == CHARS_TAILS_ALONE && objA0.value3b == 2)
+			return true
+	}
+	else
+	{
+		u8 LBZ = Mods.isModActive("Original zone order") ? 6 : 5
+		if (zone == 1 && MF.HCZPORTRAIT) || (zone == LBZ && MF.LBZPORTRAIT) || (zone == 0x0c && MF.DEZPORTRAIT)
+			return true
+	}
+	return false
+}
+
+global u8 MF.HCZPORTRAIT
+global u8 MF.LBZPORTRAIT
+global u8 MF.DEZPORTRAIT
+global u8 MF.CHARPORTRAITS
+
+function void MF.renderDataSelectPortraits(s16 px, s16 py, s16 renderQueue)
+{
+	u8 zone = u16[A0 + 0x28]
+	string key
+	if (objA0.animation.frame != 0x17) // clear
+	{
+		if (u16[A0 + 0x34] <= CHARS_SONIC_ALONE && objA0.value3b < 3)
+			key = objA0.value3b == 2 ? "mf_portraits_supersonic" : "mf_portraits_sonic"
+		else if (u16[A0 + 0x34] == CHARS_TAILS_ALONE && objA0.value3b == 2)
+			key = "mf_portraits_supertails"
+	}
+	else
+	{
+		if (zone == 1) // HCZ
+			key = "mf_portraits_hcz"
+		u8 LBZ = Mods.isModActive("Original zone order") ? 6 : 5
+		if (zone == LBZ) // LBZ
+			key = MF.LBZPORTRAIT == 2 ? "mf_portraits_lbz_final" : "mf_portraits_lbz_proto"
+		if (zone == 0x0c) // DEZ
+			key = MF.DEZPORTRAIT == 1 ? "mf_portraits_dez_0408" : "mf_portraits_dez_hybrid"
+	}
+	
+	if (Renderer.hasCustomSprite(key))
+		Renderer.drawSprite(key, px, py, 0x30, SPRITE_FLAG_PRIO, renderQueue)
+}
+
+function string ADSM.getCustomPreview(u8 slotNumber, u8 slotState, u8 character, u8 zone)
+{
+	if (System.getGlobalVariableValueByName("ADSM.zoneSel") != -1)
+	{
+		if (zone == 0x0e && slotState < 3 && MF.CHARPORTRAITS)
+		{
+			if (character <= CHARS_SONIC_ALONE)
+				return slotState == 2 ? "mf_portraits_supersonic_png" : "mf_portraits_sonic_png"
+			else if (character == CHARS_TAILS_ALONE && slotState == 2)
+				return "mf_portraits_supertails_png"
+		}
+		if (zone == 1 && MF.HCZPORTRAIT)
+			return "mf_portraits_hcz_png"
+		if (zone == 5 && MF.LBZPORTRAIT)
+			return MF.LBZPORTRAIT == 2 ? "mf_portraits_lbz_final_png" : "mf_portraits_lbz_proto_png"
+		if (zone == 0x0c && MF.DEZPORTRAIT)
+			return MF.DEZPORTRAIT == 1 ? "mf_portraits_dez_0408_png" : "mf_portraits_dez_hybrid_png"
+	}
+	return base.ADSM.getCustomPreview(slotNumber, slotState, character, zone)
+}
+
+//# address-hook(0x00d96a) end(0x00d9f2)
+function void fn00d96a()
+{
+	u8 LBZ = Mods.isModActive("Original zone order") ? 6 : 5
+	if (objA0.animation.frame != 0x17 && MF.CHARPORTRAITS)
+	{
+		if (u16[A0 + 0x34] <= CHARS_SONIC_ALONE && objA0.value3b < 3)
+		{
+			u8 line = objA0.value3b == 2 ? 3 : 2
+			u16 numColors = System.loadExternalPaletteData("mf_portraits", line, 0x800000, 0x10)
+			for (u8 i = 0; i < numColors; ++i)
+			{
+				u32 rgba = u32[0x800000 + i * 4]
+				u16[0x00cab8 + (objA0.value3b == 2 ? 0x20 : 0) + i * 2] = packColorExt(rgba)
+			}
+		}
+		else if (u16[A0 + 0x34] == CHARS_TAILS_ALONE && objA0.value3b == 2)
+		{
+			u16 numColors = System.loadExternalPaletteData("mf_portraits", 4, 0x800000, 0x10)
+			for (u8 i = 0; i < numColors; ++i)
+			{
+				u32 rgba = u32[0x800000 + i * 4]
+				u16[0x00cd38 + i * 2] = packColorExt(rgba)
+			}
+		}
+	}
+	else if (u16[A0 + 0x36] == 0x01 && MF.HCZPORTRAIT)
+	{
+		u16 numColors = System.loadExternalPaletteData("mf_portraits", 0, 0x800000, 0x10)
+		for (u8 i = 0; i < numColors; ++i)
+		{
+			u32 rgba = u32[0x800000 + i * 4]
+			u16[0x00cb38 + i * 2] = packColorExt(rgba)
+		}
+	}
+	else if (u16[A0 + 0x36] == LBZ && MF.LBZPORTRAIT == 2)
+	{
+		u16 numColors = System.loadExternalPaletteData("mf_portraits", 1, 0x800000, 0x10)
+		for (u8 i = 0; i < numColors; ++i)
+		{
+			u32 rgba = u32[0x800000 + i * 4]
+			u16[0x00cbb8 + i * 2] = packColorExt(rgba)
+		}
+	}
+	base.fn00d96a()
+	u16[A0 + 0x28] = u16[A0 + 0x36] // the icons lag behind the value itself for a frame, and i want it to be flawless, so like, yeah
+}
+
+function bool MF.dontRenderIcons()
+{
+	#if EXTRA_CHARACTER_FRAMEWORK_ACTIVE
+		u8 read = (A0.u16 - 0xb0de) / 0x4a
+		string name
+		#if GAMEAPP >= 0x26012400
+			name = ECF_Save_str[read - 1]
+		#else
+			name = System.getGlobalVariableValueByName(stringformat("ECF_Save%d_P1", read)) 
+		#endif
+		if (name != "") // some ECF is saved
+			return true
+	#endif
+	#if EXTRA_CHARACTERS_UNLIMITED
+	if (objA0.animation.timer⁩) // some ESU is saved
+		return true
+	#endif
+	if (u16[A0 + 0x34] > 4) // after CHARS_KNUCKLES_AND_TAILS, aka all MISCs
+		return true
+	if (Mods.isModActive("a-data-select-mod"))
+		return true
+	if (System.getGlobalVariableValueByName("AlternateDataSelect.presentation") != 0) // Alternate Data Select
+		return true
+	if (System.getGlobalVariableValueByName("lsds.nodetail") != 0) // Data Select Options
+		return true
+	return base.MF.dontRenderIcons() // just in case. returns false if there's nothing below MF with the function
+}
+
+// remove display for lives/continue icons specifically because they get rendered as sprites now
+//# address-hook(0x001506) end(0x001524)
+function void fn001506()
+{
+	u32 sonic = A2 + CHARS_SONIC_ALONE * 32
+	u32 tails = A2 + CHARS_TAILS_ALONE * 32
+	u32 knuckles = A2 + CHARS_KNUCKLES_ALONE * 32
+	#if DAGE_running
+	if (!original_mode) // because DAGE is evil.
+	#endif
+	if (A1 == sonic || A1 == tails || A1 == knuckles)
+	{
+		A1 = A2 + CHARS_SONIC_AND_TAILS * 32
+		base.fn001506()
+		return
+	}
+	base.fn001506()
+}
+
+global u8 MF.DROPDASHSFX
+constant array<u64> MF.dropdashSounds = 
+{
+	"majtastic_dropdash", "majtastic_dropdash_stars", "majtastic_dropdash_origins",
+}
+function void Audio.playAudio(u64 sfxId, u8 contextId)
+{
+	if (sfxId == "dropdash_charge" && MF.DROPDASHSFX)
+		sfxId = MF.dropdashSounds[MF.DROPDASHSFX-1]
+	else if ((sfxId == "hyper_dropdash_charge" || sfxId == "MFT_hyper_dropdash_charge") && MF.DROPDASHSFX) // Dash 'n' Dust, by PaperTriangle
+	{
+		#if GAMEAPP >= 0x26071200 // AudioInstance's introduction in test builds starting July 2026
+		AudioInstance prevdash = Audio.getAudioInstanceByAudioKey("hyper_majtastic_dropdash")
+		prevdash.stop()
+		#endif
+		base.Audio.playAudio("hyper_majtastic_dropdash", contextId)
+		sfxId = MF.dropdashSounds[MF.DROPDASHSFX-1]
+	}
+	else if (sfxId == "dropdash_release")
+		sfxId = SFX_SPINDASH_RELEASE
+	base.Audio.playAudio(sfxId, contextId)
+}

@@ -1,0 +1,15 @@
+{
+	"signpost_sonic":  { "File": "Signpost.bmp", "Rect": "16,24,48,32", "Center": "24,16" },
+	"signpost_tails":  { "File": "Signpost.bmp", "Rect": "72,24,48,32", "Center": "24,16" },
+	"signpost_knuckles":  { "File": "Signpost.bmp", "Rect": "128,24,48,32", "Center": "24,16" },
+	"signpost_eggman":  { "File": "Signpost.bmp", "Rect": "184,24,48,32", "Center": "24,16" },
+	"signpost_eggrobo":  { "File": "Signpost.bmp", "Rect": "240,24,48,32", "Center": "24,16" },
+	"signpost_smear_sonic1":  { "File": "Signpost.bmp", "Rect": "13,80,32,32", "Center": "16,16" },
+	"signpost_smear_sonic2":  { "File": "Signpost.bmp", "Rect": "49,80,32,32", "Center": "16,16" },
+	"signpost_smear_tails1":  { "File": "Signpost.bmp", "Rect": "85,80,32,32", "Center": "16,16" },
+	"signpost_smear_tails2":  { "File": "Signpost.bmp", "Rect": "121,80,32,32", "Center": "16,16" },
+	"signpost_smear_knuckles1":  { "File": "Signpost.bmp", "Rect": "157,80,32,32", "Center": "16,16" },
+	"signpost_smear_knuckles2":  { "File": "Signpost.bmp", "Rect": "193,80,32,32", "Center": "16,16" },
+	"signpost_smear_eggrobo1":  { "File": "Signpost.bmp", "Rect": "229,80,32,32", "Center": "16,16" },
+	"signpost_smear_eggrobo2":  { "File": "Signpost.bmp", "Rect": "265,80,32,32", "Center": "16,16" }
+}

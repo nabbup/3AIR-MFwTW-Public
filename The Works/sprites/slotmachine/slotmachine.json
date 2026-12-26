@@ -1,0 +1,58 @@
+{
+	// default, the ones that match vanilla
+	"tw_slots_jackpot":  { "File": "slotmachine.png", "Rect": "0,0,32,32", "Center": "16,16" },
+	"tw_slots_sonic":  { "File": "slotmachine.png", "Rect": "32,0,32,32", "Center": "16,16" },
+	"tw_slots_tails":  { "File": "slotmachine.png", "Rect": "64,0,32,32", "Center": "16,16" },
+	"tw_slots_knuckles":  { "File": "slotmachine.png", "Rect": "96,0,32,32", "Center": "16,16" },
+	"tw_slots_robotnik":  { "File": "slotmachine.png", "Rect": "128,0,32,32", "Center": "16,16" },
+	"tw_slots_ring":  { "File": "slotmachine.png", "Rect": "160,0,32,32", "Center": "16,16" },
+	"tw_slots_bar":  { "File": "slotmachine.png", "Rect": "192,0,32,32", "Center": "16,16" },
+	"tw_slots_super":  { "File": "slotmachine.png", "Rect": "224,0,32,32", "Center": "16,16" },
+	"tw_slots_eggrobo":  { "File": "slotmachine.png", "Rect": "256,0,32,32", "Center": "16,16" },
+	
+	// le proto
+	"tw_slots_jackpot_proto":  { "File": "slotmachine.png", "Rect": "0,32,32,32", "Center": "16,16" },
+	"tw_slots_sonic_proto":  { "File": "slotmachine.png", "Rect": "32,32,32,32", "Center": "16,16" },
+	"tw_slots_tails_proto":  { "File": "slotmachine.png", "Rect": "64,32,32,32", "Center": "16,16" },
+	"tw_slots_knuckles_proto":  { "File": "slotmachine.png", "Rect": "96,32,32,32", "Center": "16,16" },
+	"tw_slots_robotnik_proto":  { "File": "slotmachine.png", "Rect": "128,32,32,32", "Center": "16,16" },
+	"tw_slots_ring_proto":  { "File": "slotmachine.png", "Rect": "160,32,32,32", "Center": "16,16" },
+	"tw_slots_bar_proto":  { "File": "slotmachine.png", "Rect": "192,32,32,32", "Center": "16,16" },
+	"tw_slots_super_proto":  { "File": "slotmachine.png", "Rect": "224,32,32,32", "Center": "16,16" },
+	"tw_slots_eggrobo_proto":  { "File": "slotmachine.png", "Rect": "256,32,32,32", "Center": "16,16" },
+	
+	// le organ
+	"tw_slots_jackpot_origins":  { "File": "slotmachine.png", "Rect": "0,64,32,32", "Center": "16,16" },
+	"tw_slots_sonic_origins":  { "File": "slotmachine.png", "Rect": "32,64,32,32", "Center": "16,16" },
+	"tw_slots_tails_origins":  { "File": "slotmachine.png", "Rect": "64,64,32,32", "Center": "16,16" },
+	"tw_slots_knuckles_origins":  { "File": "slotmachine.png", "Rect": "96,64,32,32", "Center": "16,16" },
+	"tw_slots_robotnik_origins":  { "File": "slotmachine.png", "Rect": "128,64,32,32", "Center": "16,16" },
+	"tw_slots_ring_origins":  { "File": "slotmachine.png", "Rect": "160,64,32,32", "Center": "16,16" },
+	"tw_slots_bar_origins":  { "File": "slotmachine.png", "Rect": "192,64,32,32", "Center": "16,16" },
+	"tw_slots_super_origins":  { "File": "slotmachine.png", "Rect": "224,64,32,32", "Center": "16,16" },
+	"tw_slots_eggrobo_origins":  { "File": "slotmachine.png", "Rect": "256,64,32,32", "Center": "16,16" },
+	
+	// continue hud sprite
+	"tw_hud_continue":  { "File": "continuehud.png", "Rect": "0,0,62,12" },
+	
+	"tw_slots_back":  { "File": "machine_back.bmp", "Rect": "0,0,256,256", "Center": "128,128" },
+	"tw_slots_catcher":  { "File": "machine_back.bmp", "Rect": "256,0,48,48", "Center": "24,24" },
+	
+	// a single block being rotated
+	"tw_slots_block_00":  { "File": "block.bmp", "Rect": "0,0,32,32", "Center": "16,16" },
+	"tw_slots_block_01":  { "File": "block.bmp", "Rect": "32,0,32,32", "Center": "16,16" },
+	"tw_slots_block_02":  { "File": "block.bmp", "Rect": "64,0,32,32", "Center": "16,16" },
+	"tw_slots_block_03":  { "File": "block.bmp", "Rect": "96,0,32,32", "Center": "16,16" },
+	"tw_slots_block_04":  { "File": "block.bmp", "Rect": "128,0,32,32", "Center": "16,16" },
+	"tw_slots_block_05":  { "File": "block.bmp", "Rect": "160,0,32,32", "Center": "16,16" },
+	"tw_slots_block_06":  { "File": "block.bmp", "Rect": "192,0,32,32", "Center": "16,16" },
+	"tw_slots_block_07":  { "File": "block.bmp", "Rect": "224,0,32,32", "Center": "16,16" },
+	"tw_slots_block_08":  { "File": "block.bmp", "Rect": "256,0,32,32", "Center": "16,16" },
+	"tw_slots_block_09":  { "File": "block.bmp", "Rect": "288,0,32,32", "Center": "16,16" },
+	"tw_slots_block_0a":  { "File": "block.bmp", "Rect": "320,0,32,32", "Center": "16,16" },
+	"tw_slots_block_0b":  { "File": "block.bmp", "Rect": "352,0,32,32", "Center": "16,16" },
+	"tw_slots_block_0c":  { "File": "block.bmp", "Rect": "384,0,32,32", "Center": "16,16" },
+	"tw_slots_block_0d":  { "File": "block.bmp", "Rect": "416,0,32,32", "Center": "16,16" },
+	"tw_slots_block_0e":  { "File": "block.bmp", "Rect": "448,0,32,32", "Center": "16,16" },
+	"tw_slots_block_0f":  { "File": "block.bmp", "Rect": "480,0,32,32", "Center": "16,16" },
+}

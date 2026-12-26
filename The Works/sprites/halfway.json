@@ -1,0 +1,7 @@
+{
+	"tw_halfway_explode_00":  { "File": "halfway_explosion.bmp", "Rect": "0,0,12,12", "Center": "5,6" },
+	"tw_halfway_explode_01":  { "File": "halfway_explosion.bmp", "Rect": "13,0,13,14", "Center": "6,7" },
+	"tw_halfway_explode_02":  { "File": "halfway_explosion.bmp", "Rect": "27,0,13,14", "Center": "6,8" },
+	"tw_halfway_explode_03":  { "File": "halfway_explosion.bmp", "Rect": "41,0,13,14", "Center": "5,8" },
+	"tw_halfway_explode_04":  { "File": "halfway_explosion.bmp", "Rect": "55,0,13,14", "Center": "6,8" },
+}

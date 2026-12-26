@@ -1,0 +1,170 @@
+global u8 TW_ENHANCED_DROPDASH
+global bool StoreDropdash
+global bool IsDroppingDash
+
+//# address-hook(0x0400f0) end(0x040274)
+function void fn0400f0() // force dropdash off if on quicksand
+{
+	base.fn0400f0()
+	if ((u8[A1 + 0x2a] & char.flag.ON_OBJECT) && A1 == 0xffffb000)
+	{
+		StoreDropdash = false
+		IsDroppingDash = false
+	}
+}
+
+//# address-hook(0x010bba) end(0x010c8e)
+function void Character.UpdateNormalState.Sonic()
+{
+	bool escape = TW.isECF() || A0 != 0xffffb000 || !TW_ENHANCED_DROPDASH || char.character != CHARACTER_SONIC
+	if (!escape)
+	{
+		// it needs to be up here so that way the "real" dropdash animation (walking sprites that are angled every other second) doesn't show itself
+		if char.state == char.state.SONIC_DROPDASH && (char.flags & char.flag.IN_AIR) && (control.player1.state & CONTROL_ABC)
+			StoreDropdash = true
+		else if !(control.player1.state & CONTROL_ABC) || char.rotation.x || (char.control_flags != 0) || char.base_state != base_state.NORMAL || char.state == char.state.STRAIGHTJUMP
+		{
+			StoreDropdash = false
+			IsDroppingDash = false
+			if (char.state == char.state.SONIC_DROPDASH)
+			{
+				char.state = char.state.ROLLING
+				char.state.former = char.state.RUNNING2
+			}
+		}
+	}
+	base.Character.UpdateNormalState.Sonic()
+	if (escape || char.base_state != base_state.NORMAL) //don't make p2 do this. also if you're not in the normal state.
+		return
+	
+	if StoreDropdash && (char.control_flags == 0)
+	{
+		sonic.dropdash_counter = DROPDASH_FULLCHARGE
+		char.state = char.state.SONIC_DROPDASH
+	}
+	
+	if IsDroppingDash && (char.flags & char.flag.IN_AIR) == 0
+	{
+		if sonic.dropdash_counter == 0
+			IsDroppingDash = false
+	
+		if (char.state != char.state.WIN_POSE)		// This check is only needed for drop dash vs. win pose after FBZ 2 boss
+		{
+			releaseDropDash()
+		}
+		else
+		{
+			//sonic.dropdash_counter = 0
+			IsDroppingDash = false
+		}
+	}
+}
+
+//wait for next frame to dropdash if on certain objects
+function void releaseDropDash()
+{
+	if !DroppinFunctions() || A0 != 0xffffb000 || !TW_ENHANCED_DROPDASH //only p1
+		base.releaseDropDash()
+}
+
+function bool DroppinFunctions()
+{
+	if (A0 != 0xffffb000) // just to be sure.......
+		return false
+	if CantDropdash() && (char.flags & char.flag.ON_OBJECT)
+	{
+		if StoreDropdash
+			IsDroppingDash = true
+		char.state = char.state.ROLLING
+		return true
+	}
+	
+	IsDroppingDash = false
+	StoreDropdash = false
+	return false
+}
+
+function bool CantDropdash()
+{
+	u32 address = u32[0xffff0000 + char.object_standing_on]
+	
+	u8 type = u8[0xffff0000 + char.object_standing_on + 0x2c]
+	
+	//Log = address
+	//Log = debugLog(stringformat("address: 0x%06x, type: 0x%02x", address, type))
+
+	if address == 0x01faf2 && type == 0x21
+		return true
+	if address == 0x02a502
+		return true
+	if address == 0x08b384
+		return true
+	if address == 0x04172e
+		return true
+	if address == 0x0450ec
+	{
+		StoreDropdash = false
+		return true
+	}
+	
+	return false
+}
+
+function bool TW.isECF()
+{
+	#if EXTRA_CHARACTER_FRAMEWORK_ACTIVE
+	// TODO: better fix
+	return !isECFCharA0("")
+	#endif
+	return false
+}
+
+//# address-hook(0x012600) end(0x01286c)
+//# translated(0x012a2a) end(0x012a6e)
+function void UpdateSonicAnimation()
+{
+	if (TW.isECF() || A0 != 0xffffb000 || !TW_ENHANCED_DROPDASH || char.character != CHARACTER_SONIC)
+	{
+		base.UpdateSonicAnimation()
+		return
+	}
+	//don't do weird stuff when not in base state
+	if char.base_state != base_state.NORMAL || (char.state != char.state.ROLLING && char.state != char.state.SONIC_DROPDASH && sonic.dropdash_counter == 0)
+	{
+		StoreDropdash = false
+		IsDroppingDash = false
+	}
+
+	if (StoreDropdash && !char.rotation.x && char.control_flags == 0)
+	{
+		char.state = char.state.SONIC_DROPDASH
+		char.state.former = char.state.SONIC_DROPDASH
+	}
+	base.UpdateSonicAnimation()
+}
+
+function bool Standalone.onWriteToSpriteTable(s16 px, s16 py, u16 renderQueue)
+{
+	if (A0 == 0xffffb000 && !(debug_mode.state && debug_mode.state != 2))
+	{
+		// i need to run through this to keep the dropdash sprites intact
+		u8 charstate = char.state
+		if char.character == CHARACTER_SONIC && StoreDropdash && (char.base_state == base_state.NORMAL || (char.base_state != base_state.NORMAL && char.state.former == char.state.SONIC_DROPDASH))
+		{
+			char.state = char.state.SONIC_DROPDASH
+			char.state.former = char.state.SONIC_DROPDASH
+		}
+		bool base = base.Standalone.onWriteToSpriteTable(px, py, renderQueue)
+		char.state = charstate
+		return base
+	}
+	
+	return base.Standalone.onWriteToSpriteTable(px, py, renderQueue)
+}
+
+function void Character.updateUprightOnGroundInner() // to prevent a weird scenario where you could start braking when dropdashing off a breakable object
+{
+	if (StoreDropdash)
+		return
+	base.Character.updateUprightOnGroundInner()
+}

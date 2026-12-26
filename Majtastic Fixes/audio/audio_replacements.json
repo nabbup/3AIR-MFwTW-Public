@@ -1,0 +1,8 @@
+{
+	"majtastic_dropdash": { "File": "dropdash_matt.ogg", "Type": "Sound", "Channel": "AB" }, // sound by MattM4nia
+	"majtastic_dropdash_stars": { "File": "dropdash_stars.ogg", "Type": "Sound", "Channel": "AB", "Volume": "0.85" }, // sound by Novelty Man
+	"majtastic_dropdash_origins": { "File": "dropdash_origins.ogg", "Type": "Sound", "Channel": "AB" },
+	"hyper_majtastic_dropdash": { "File": "thesweetrelease.ogg", "Type": "Sound", "Volume": "0.85" },
+	"peelout_charge": { "File": "peelout_charge.ogg", "Type": "Sound", "Channel": "AB" },
+	"peelout_release": { "File": "peelout_release.ogg", "Type": "Sound", "Channel": "AB" },
+}

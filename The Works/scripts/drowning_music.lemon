@@ -1,0 +1,9 @@
+function void ApplyROMManipulations()
+{
+	base.ApplyROMManipulations()
+	
+	// ROM value edits taken from https://www.youtube.com/watch?v=ReSQMww1JZI
+	u16[0x2DFAD0] = 0x00FF
+	u32[0x2DFF00] = 0xEF02F628
+	u16[0x2DFF04] = 0xFBFF
+}

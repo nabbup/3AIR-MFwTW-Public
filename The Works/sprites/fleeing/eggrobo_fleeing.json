@@ -1,0 +1,14 @@
+{
+	"tw_eggrobo_flee_0x00":  { "File": "eggrobo_fleeing.bmp", "Rect": "0,0,64,56", "Center": "26,34" },
+	"tw_eggrobo_flee_0x01":  { "File": "eggrobo_fleeing.bmp", "Rect": "72,0,64,56", "Center": "26,34" },
+	"tw_eggrobo_flee_0x02":  { "File": "eggrobo_fleeing.bmp", "Rect": "144,0,64,56", "Center": "26,34" },
+	"tw_eggrobo_flee_0x03":  { "File": "eggrobo_fleeing.bmp", "Rect": "216,0,64,56", "Center": "26,34" },
+	"tw_eggrobo_flee_0x04":  { "File": "eggrobo_fleeing.bmp", "Rect": "288,0,64,56", "Center": "26,34" },
+	"tw_eggrobo_flee_0x05":  { "File": "eggrobo_fleeing.bmp", "Rect": "360,0,64,56", "Center": "26,34" },
+	"tw_eggrobo_flee_0x00_flame":  { "File": "eggrobo_fleeing.bmp", "Rect": "0,64,64,56", "Center": "26,34" },
+	"tw_eggrobo_flee_0x01_flame":  { "File": "eggrobo_fleeing.bmp", "Rect": "72,64,64,56", "Center": "26,34" },
+	"tw_eggrobo_flee_0x02_flame":  { "File": "eggrobo_fleeing.bmp", "Rect": "144,64,64,56", "Center": "26,34" },
+	"tw_eggrobo_flee_0x03_flame":  { "File": "eggrobo_fleeing.bmp", "Rect": "216,64,64,56", "Center": "26,34" },
+	"tw_eggrobo_flee_0x04_flame":  { "File": "eggrobo_fleeing.bmp", "Rect": "288,64,64,56", "Center": "26,34" },
+	"tw_eggrobo_flee_0x05_flame":  { "File": "eggrobo_fleeing.bmp", "Rect": "360,64,64,56", "Center": "26,34" },
+}

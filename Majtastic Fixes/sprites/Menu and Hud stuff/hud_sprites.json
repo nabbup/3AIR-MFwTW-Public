@@ -1,0 +1,25 @@
+{
+	"character_sonic_lives_icon":  { "File": "lives.bmp", "Rect": "0,1,19,17", "Center": "2,0" },
+	"character_tails_lives_icon":  { "File": "lives.bmp", "Rect": "0,18,19,16", "Center": "1,-1" },
+	"character_knuckles_lives_icon":  { "File": "lives.bmp", "Rect": "0,34,19,16", "Center": "2,-1" },
+	"character_supersonic_lives_icon":  { "File": "lives.bmp", "Rect": "0,50,19,17", "Center": "2,0" },
+	"character_sonic_lives_icon_border_s3":  { "File": "lives.png", "Rect": "0,1,19,17", "Center": "2,0" },
+	"character_tails_lives_icon_border_s3":  { "File": "lives.png", "Rect": "0,18,19,16", "Center": "1,-1" },
+	"character_knuckles_lives_icon_border_s3":  { "File": "lives.png", "Rect": "0,34,19,16", "Center": "2,-1" },
+	"character_supersonic_lives_icon_border_s3":  { "File": "lives.png", "Rect": "0,50,19,17", "Center": "2,0" },
+	"character_sonic_lives_icon_border_haru":  { "File": "lives_haru.png", "Rect": "0,1,19,17", "Center": "2,0" },
+	"character_tails_lives_icon_border_haru":  { "File": "lives_haru.png", "Rect": "0,18,19,16", "Center": "1,-1" },
+	"character_knuckles_lives_icon_border_haru":  { "File": "lives_haru.png", "Rect": "0,34,19,16", "Center": "2,-1" },
+	"character_supersonic_lives_icon_border_haru":  { "File": "lives_haru.png", "Rect": "0,50,19,17", "Center": "2,0" },
+	
+	"character_sonic_lives_icon_ring_s3":  { "File": "lives_ring.png", "Rect": "0,1,19,17", "Center": "2,0" },
+	"character_tails_lives_icon_ring_s3":  { "File": "lives_ring.png", "Rect": "0,18,19,16", "Center": "1,-1" },
+	"character_knuckles_lives_icon_ring_s3":  { "File": "lives_ring.png", "Rect": "0,34,19,16", "Center": "2,-1" },
+	"character_supersonic_lives_icon_ring_s3":  { "File": "lives_ring.png", "Rect": "0,50,19,17", "Center": "2,0" },
+	"character_sonic_lives_icon_ring_haru":  { "File": "lives_ring_haru.png", "Rect": "0,1,19,17", "Center": "2,0" },
+	"character_tails_lives_icon_ring_haru":  { "File": "lives_ring_haru.png", "Rect": "0,18,19,16", "Center": "1,-1" },
+	"character_knuckles_lives_icon_ring_haru":  { "File": "lives_ring_haru.png", "Rect": "0,34,19,16", "Center": "2,-1" },
+	"character_supersonic_lives_icon_ring_haru":  { "File": "lives_ring_haru.png", "Rect": "0,50,19,17", "Center": "2,0" },
+
+	"character_tails_original_extra":  { "File": "tails_default_extra.bmp", "Rect": "0,0,16,16", "Center": "0,0" }
+}

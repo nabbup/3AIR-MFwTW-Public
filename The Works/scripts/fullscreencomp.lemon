@@ -1,0 +1,443 @@
+global u8 TW_COMP_FULLSCREEN
+
+function bool TW.competitionFullScreen()
+{
+	return TW_COMP_FULLSCREEN && competition_mode.active && !competition_mode.multiplay
+}
+
+//# address-hook(0x23a764) end(0x23a792)
+function void fn23a764()
+{
+	if (!TW.competitionFullScreen())
+	{
+		base.fn23a764()
+		return
+	}
+	
+	A1 = 0xffffe000
+	A6 = A4
+	A5 = 0xffffa800
+	D0.u16 = camera.background.y.u16
+	D3.u16 = camera.foreground.x.u16
+	D1 = getScreenHeight() - 1
+	fn239e9c()
+
+	fn23a04a()
+	
+	if (global.zone_act == 0x0f00)
+	{
+		u16 offset = s16(camera.foreground.y.u16 - camera.background.y.u16) + 0x178
+		Renderer.drawRect(camera.position.x.u16, offset, getScreenWidth(), 56, convertColors32(unpackColor(u16[0xfffffc7c])) + 0xff, 0x1000, true)
+	}
+}
+
+//# address-hook(0x23a796) end(0x23a7b6)
+//# alias(fn23a796) deprecated
+function void UpdateLevelScrolling.DPZ()
+{
+	if (!TW.competitionFullScreen())
+	{
+		base.UpdateLevelScrolling.DPZ()
+		return
+	}
+	
+	fn23a8dc()
+
+	A1 = 0xffffe000
+	D0.u16 = camera.foreground.x.u16
+	D1.u16 = camera.background.x.u16
+	D2 = (getScreenHeight()/4) - 1
+	fn23a7ba()
+
+	fn23a04a()
+	
+	TW.drawDPZBackground()
+}
+
+function void TW.drawDPZBackground()
+{
+	u32 xpos = -(camera.position.x.u16 / 2) % ((level.width.bitmask+1)/4)
+	s16 ypos = -camera.background.y.u16 + (getScreenHeight()-224)/2
+	Renderer.drawCustomSprite("dpz_bg1", xpos, ypos, 0, SPRITE_FLAG_PRIO, 0x1001)
+	xpos = -(camera.position.x.u16 / 8)
+	Renderer.drawCustomSprite("dpz_bg2", xpos, ypos, 0, SPRITE_FLAG_PRIO, 0x1000)
+}
+
+//# address-hook(0x0123c2) end(0x01257a)
+function void Character.CheckDiedStateEnd()
+{
+	if (competition_mode.active && TW.competitionFullScreen())
+		camera.position.y.u16 += 0x58
+	base.Character.CheckDiedStateEnd()
+	if (competition_mode.active && TW.competitionFullScreen())
+		camera.position.y.u16 -= 0x58
+	if (char.base_state == base_state.NORMAL)
+	{
+		// write all player offsets to fix the camera offset if you spindash after dying
+		u32 thisaddressplease = A0 == 0xffffb000 ? 0xffffe500 : 0xffffe400
+		for (u16 i = 0; i < 0x100; i += 4)
+		{
+			A1 = thisaddressplease + i
+			u16[A1]   = char.position.x.u16 & level.width.bitmask
+			u16[A1+2] = level.vertical_wrap == 0xff00 ? char.position.y.u16 & level.height.bitmask : char.position.y.u16
+		}
+	}
+}
+
+function void Renderer.setViewport(s16 px, s16 py, s16 width, s16 height, u16 renderQueue)
+{
+	if (TW.competitionFullScreen())
+	{
+		if (height == COMPMODE_VIEWPORT_HEIGHT_UPPER && renderQueue == 0x97ff)
+			height = getScreenHeight()
+		else if (height == COMPMODE_VIEWPORT_HEIGHT_UPPER && renderQueue == 0x9bff)
+			return
+	}
+	base.Renderer.setViewport(px, py, width, height, renderQueue)
+}
+
+//# address-hook(0x03713a) end(0x037166)
+function void fn03713a()
+{
+	base.fn03713a()
+	if (TW.competitionFullScreen())
+		objA0.position.y.u16 += ((getScreenHeight() - COMPMODE_VIEWPORT_HEIGHT_UPPER) / 2)-8
+}
+
+//# address-hook(0x0374b8) end(0x0374ea)
+function void fn0374b8()
+{
+	base.fn0374b8()
+	if (TW.competitionFullScreen())
+		objA0.position.y.u16 += ((getScreenHeight() - COMPMODE_VIEWPORT_HEIGHT_UPPER) / 2)-8
+}
+
+//# address-hook(0x037ec2) end(0x037f14)
+function void fn037ec2()
+{
+	base.fn037ec2()
+	if (TW.competitionFullScreen())
+		objA0.position.y.u16 += ((getScreenHeight() - COMPMODE_VIEWPORT_HEIGHT_UPPER))-8
+}
+
+// fix splitscreen not being set up correctly when transitioning to next zone
+//# address-hook(0x0371be) end(0x037398)
+function void fn0371be()
+{
+	base.fn0371be()
+	if (level.restart.u8)
+		fn23a04a()
+}
+
+//# address-hook(0x02d6a6) end(0x02d768)
+function void TitleCard.Init()
+{
+	base.TitleCard.Init()
+	if (Mods.isModActive("thorn-originsresolution"))
+		SetResolution()
+}
+
+function void SetResolution() // so the compiler error goes away
+{
+	base.SetResolution()
+}
+
+//# address-hook(0x0371be) end(0x037398)
+function void fn0371be()
+{
+	base.fn0371be()
+	if (objA0.value3a >= 0x02)
+		System.setGlobalVariableValueByName("set_screen_size", -1)
+}
+
+//System.setGlobalVariableValueByName("set_screen_size", -1)
+
+//# address-hook(0x23a04a) end(0x23a062)
+function void fn23a04a()
+{
+	UpdateGlobalRingAnimation()
+	if (!TW.competitionFullScreen())
+	{
+		base.fn23a04a()
+		return
+	}
+	u8 intback = h_int.line
+	h_int.line = 0xf0
+	base.fn23a04a()
+	h_int.line = intback
+	if (h_int.line < 0xdf)
+	{
+		// Replace both layers of plane A & B with two rects each
+		Renderer.enableDefaultPlane(0, false)
+		Renderer.enableDefaultPlane(1, false)
+		Renderer.enableDefaultPlane(2, false)
+		Renderer.enableDefaultPlane(3, false)
+
+		// Upper screen
+		Renderer.setupPlane(0, 0, getScreenWidth(), getScreenHeight(), 0x00, 0, 0x1000)
+		Renderer.setupPlane(0, 0, getScreenWidth(), getScreenHeight(), 0x01, 1, 0x2000)
+		Renderer.setupPlane(0, 0, getScreenWidth(), getScreenHeight(), 0x10, 0, 0x3000)
+		Renderer.setupPlane(0, 0, getScreenWidth(), getScreenHeight(), 0x11, 1, 0x4000)
+		Renderer.setScrollOffsetV(1, 0, camera.foreground.y.u16)
+		
+		VDP.copyToVRAMbyDMA((u16[0xffffef3c] != 0) ? 0xffff7b00 : 0xffff7d80, 0xf800, 0x0280)
+		u16[0xfffff640] = 0x83
+	}
+}
+
+//# translated(0x000d10) end(0x000dd6)
+function void HInt_000d10() // fix background scrolling for not-fullscreen because of where the comp screens and scrolling are set up now
+{
+	bool isittrue = u16[0xfffff644] != 0
+	base.HInt_000d10()
+	if (!isittrue)
+		return
+	Renderer.setScrollOffsetV(2, 0, u16[0xffffee3c])
+	Renderer.setScrollOffsetV(3, 0, u16[0xffffee3a])
+	VDP.copyToVRAMbyDMA((u16[0xffffef3c] != 0) ? 0xffff7b00 : 0xffff7d80, 0xf800, 0x0280)
+	u16[0xfffff640] = 0x83
+}
+
+//# address-hook(0x01bfb0) end(0x01c0a4)
+function void UpdateCamera()
+{
+	if (!TW.competitionFullScreen())
+	{
+		base.UpdateCamera()
+		return
+	}
+	if (u8[0xffffee30] != 0 || !competition_mode.active)
+		return
+	u16[0xffffee00] = 0
+	u16[0xffffee02] = 0
+	u16[0xffffee04] = 0
+	u16[0xffffee06] = 0
+	
+	if (player1.camera_lock == 0)
+	{
+		A0 = 0xffffb000
+		A1 = addressof(camera.position.x)			// Address: 0xffffee78
+		A2 = addressof(move_area.left)				// Address: 0xffffee14
+		A4 = 0xffffee00
+		A5 = addressof(camera.locktime.player1)		// Address: 0xffffee24
+		A6 = 0xffffe500
+		UpdateCameraPositionX_CompMode()
+
+		A1 = 0xffffee7c
+		A2 = addressof(move_area.left)				// Address: 0xffffee14
+		A4 = 0xffffee02
+		D3.u16 = isMainCharacter(CHARACTER_TAILS) ? camera.yoffset.tails : camera.yoffset.player
+		UpdateCameraPositionY_CompMode()
+	}
+}
+
+global bool TW_CompWrapOverride
+function void UpdateCameraPositionY_CompMode()
+{
+	u32 heightExtend = (getScreenHeight()-224)
+	
+	D3.u16 <<= 1
+	TW_CompWrapOverride = true
+	UpdateCameraPositionY()
+	TW_CompWrapOverride = false
+	D3.u16 >>= 1
+	
+	if (global.zone == 0x11) // not necessary to handle camera clamping in chrome gadget
+		return
+	
+	constant array<u16> TW.CompMin =
+	{
+		0x100, 0x200, 0x100, 0, 0x100
+	}
+	constant array<u16> TW.CompMax =
+	{
+		0x120, 0x320, 0x120, 0, 0x120
+	}
+	u8 index = global.zone - 0x0e
+	u16 min = TW.CompMin[index]
+	u16 max = TW.CompMax[index] - heightExtend
+	camera.position.y.u16 = clamp(camera.position.y.u16, min, max)
+}
+
+/*
+why do i need to override SETTING_FIX_GLITCHES?
+THIS in UpdateCameraPositionY() is why:
+if (Game.getSetting(SETTING_FIX_GLITCHES) && level.vertical_wrap == 0xff00)
+{
+	if (D0.s16 > level.height.bitmask / 2)
+	{
+		D0.s16 -= level.height.bitmask
+	}
+}
+it breaks Chrome Gadget's scrolling downward really badly.
+*/
+function u32 Game.getSetting(u32 settingId)
+{
+	if (TW_CompWrapOverride && settingId == SETTING_FIX_GLITCHES)
+		return 0
+	return base.Game.getSetting(settingId)
+}
+
+function void renderNextCompModeObject(u8 splitScreenIndex)
+{
+	if (!TW.competitionFullScreen())
+	{
+		base.renderNextCompModeObject(splitScreenIndex)
+		return
+	}
+	
+	if (splitScreenIndex == 1)
+		return
+	
+	u16 renderQueue = 0x9800 + u16(splitScreenIndex) * 0x400
+
+	u32 objAddress = 0xffff0000 + u16[A4]
+	A0 = objAddress
+	A4 += 2
+
+	if (splitScreenIndex == 0)
+	{
+		objA0.render_flags &= ~render_flag.VISIBLE		// Reset visibility flag
+		if (objA0.render_flags & render_flag.COMPETITION_P2_SCREEN)
+			return
+	}
+	D6.u8 = objA0.render_flags
+
+	u16 offsetY = 0
+	u16 viewportHeight = getScreenHeight()
+
+	D0.u16 = objA0.position.x.u16
+	D1.u16 = objA0.position.y.u16
+
+	// Special handling for compound objects
+	if (objA0.render_flags & render_flag.COMPOUND)
+	{
+		D0.u16 = (D0.u16 - u16[A3] + objA0.box_size.x) & level.width.bitmask
+		D2.u16 = getScreenWidth() + objA0.box_size.x * 2
+		if (D0.u16 >= D2.u16)
+			return
+
+		D0.u16 += 0x80 + offsetY - objA0.box_size.x
+
+		D1.u16 = (D1.u16 - u16[A3 + 0x04] + objA0.box_size.y) & level.height.bitmask
+		D2.u16 = viewportHeight + objA0.box_size.y * 2
+		if (D1.u16 >= D2.u16)
+			return
+
+		D1.u16 += 0x80 - objA0.box_size.y
+
+		objA0.render_flags |= render_flag.VISIBLE	// Set visibility flag
+
+	#if STANDALONE
+		if (Standalone.shouldUseFrameInterpolation(objAddress))
+			Renderer.setSpriteTagWithPosition(A0, D0.u16 - 0x80, D1.u16 - 0x80)
+		else
+			Renderer.clearSpriteTag()
+	#if EXTRA_CHARACTERS_UNLIMITED
+		// so as to not upset ESU for some reason
+		if (Standalone.onWriteToSpriteTable(D0.u16 - 0x80, D1.u16 - 0x80, renderQueue))
+			return
+	#endif
+	#else
+		if (D7.s16 < 0)
+			return
+	#endif
+
+		D5.u16 = objA0.sprite_attributes
+		A2 = objA0.mapping_offset
+		D4 = objA0.animation.sprite
+		if (D4.u8 != 0)
+		{
+			A1 = tableLookupAddress(A2, D4.u16 * 2)
+			D4.s16 = s16[A1] - 1
+			A1 += 2
+			if (D4.s16 >= 0)
+			{
+				u16 backup = D6.u16
+				writeToSpriteTableCompound(renderQueue)
+				D6.u16 = backup
+				if (D7.s16 < 0)
+					return
+			}
+		}
+
+		D3.u16 = objA0.compound.count - 1	// Number of compound sprites
+		if (D3.s16 >= 0)
+		{
+			A0 += 0x18	// Start of compound sprite data (u8[A0 + 0x05] = map frame)
+			while (D3.s16 >= 0 && D7.s16 >= 0)
+			{
+				D0.u16 = (u16[A0]   - u16[A3]   + 0x80) & level.width.bitmask	// Compound sprite X position
+				D1.u16 = (u16[A0+2] - u16[A3+4] + 0x80) & level.height.bitmask	// Compound sprite Y position
+				D1.u16 += offsetY
+
+				D4 = u8[A0 + 5]		// Compound sprite map frame id
+				A0 += 6				// To next compound sprite
+
+				A1 = tableLookupAddress(A2, D4.u16 * 2)
+				D4.u16 = u16[A1] - 1
+				A1 += 2
+				if (D4.s16 >= 0)
+				{
+					u16 backupD6 = D6.u16
+					writeToSpriteTableCompound(renderQueue)
+					D6.u16 = backupD6
+				}
+				--D3.s16
+			}
+		}
+	}
+	else
+	{
+		// Normal (non-compound) object
+		if (objA0.render_flags & render_flag.WORLD)
+		{
+			D0.u16 = (D0.u16 - u16[A3] + objA0.box_size.x) & level.width.bitmask
+			D2.u16 = getScreenWidth() + objA0.box_size.x * 2
+			if (D0.u16 >= D2.u16)
+				return
+
+			D0.u16 += 0x80 - objA0.box_size.x
+
+			D1.u16 = (D1.u16 - u16[A3 + 0x04] + objA0.box_size.y) & level.height.bitmask
+			D2.u16 = viewportHeight + objA0.box_size.y * 2
+			if (D1.u16 >= D2.u16)
+				return
+
+			D1.u16 += 0x80 - objA0.box_size.y
+		}
+		D1.u16 += offsetY
+
+		objA0.render_flags |= render_flag.VISIBLE
+
+	#if STANDALONE
+		if (Standalone.shouldUseFrameInterpolation(objAddress))
+			Renderer.setSpriteTagWithPosition(A0, D0.u16 - 0x80, D1.u16 - 0x80)
+		else
+			Renderer.clearSpriteTag()
+	#else
+		if (D7.s16 < 0)
+			return
+	#endif
+	#if EXTRA_CHARACTERS_UNLIMITED
+		// so as to not upset ESU for some reason
+		if (Standalone.onWriteToSpriteTable(D0.u16 - 0x80, D1.u16 - 0x80, renderQueue))
+			return
+	#endif
+
+		A1 = objA0.mapping_offset
+		D4 = 0
+		if ((objA0.render_flags & render_flag.STATIC_MAPPING) == 0)
+		{
+			A1 = tableLookupAddress(A1, u16(objA0.animation.sprite) * 2)
+			D4.u16 = u16[A1] - 1
+			A1 += 2
+		}
+
+		if (D4.s16 >= 0)
+		{
+			D5.u16 = objA0.sprite_attributes
+			writeToSpriteTable(renderQueue)
+		}
+	}
+}

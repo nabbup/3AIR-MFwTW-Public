@@ -1,0 +1,18 @@
+{
+	"eggrobo_aiz2":  { "File": "eggrobo_newsprites.bmp", "Rect": "0,16,64,56", "Center": "32,28" },
+	"eggrobo_lrz2_background":  { "File": "eggrobo_newsprites.bmp", "Rect": "65,16,22,10", "Center": "11,6" },
+	"eggrobo_lrz2_0x00":  { "File": "eggrobo_newsprites.bmp", "Rect": "0,0,16,15", "Center": "7,7" },
+	"eggrobo_lrz2_0x01":  { "File": "eggrobo_newsprites.bmp", "Rect": "17,0,16,15", "Center": "7,7" },
+	"eggrobo_lrz2_0x02":  { "File": "eggrobo_newsprites.bmp", "Rect": "34,0,18,15", "Center": "9,7" },
+	"eggrobo_lrz2_0x03":  { "File": "eggrobo_newsprites.bmp", "Rect": "53,0,18,15", "Center": "9,7" },
+	"monitor_eggrobo":  { "File": "eggrobo_newsprites.bmp", "Rect": "65,36,16,16", "Center": "8,8" },
+	"eggrobo_signpost":  { "File": "eggrobo_newsprites.bmp", "Rect": "88,0,48,32", "Center": "24,16" },
+	"eggrobo_signpost_smear":  { "File": "eggrobo_newsprites.bmp", "Rect": "114,33,22,24", "Center": "9,11" },
+	"mgz_eggrobo":  { "File": "eggrobo_newsprites.bmp", "Rect": "0,73,64,56", "Center": "0,0" },
+	"eggrobo_fbz_0x00":  { "File": "eggrobo_newsprites.bmp", "Rect": "104,58,32,16", "Center": "16,8" },
+	"eggrobo_fbz_0x00_down":  { "File": "eggrobo_newsprites.bmp", "Rect": "104,58,32,15", "Center": "16,7" },
+	"eggrobo_fbz_0x01":  { "File": "eggrobo_newsprites.bmp", "Rect": "104,75,32,16", "Center": "16,8" },
+	"eggrobo_fbz_0x01_down":  { "File": "eggrobo_newsprites.bmp", "Rect": "104,75,32,15", "Center": "16,7" },
+	"eggrobo_fbz_0x02":  { "File": "eggrobo_newsprites.bmp", "Rect": "104,92,32,16", "Center": "16,8" },
+	"eggrobo_fbz_0x03":  { "File": "eggrobo_newsprites.bmp", "Rect": "104,109,32,16", "Center": "16,8" }
+}

@@ -1,0 +1,102 @@
+//# address-hook(0x01dd24) end(0x01dd6c)
+function void fn01dd24()
+{
+	if objA0.update_address == addressof(SpinLauncher.Update)
+	{
+		bool getAway = false
+		if (TW.inSpinLauncher() && (TW.movingDownInSpinLauncher() || objA1.flags2a & char.flag.ON_OBJECT))
+		{
+			objA1.flags2a &= ~char.flag.ON_OBJECT
+			getAway = true
+		}
+		u16 px = objA1.position.x.u16-objA1.hitbox_extends.x
+		u16 py = objA1.position.y.u16+4
+		bool hitTheBoxBruh = false
+		s8 offset1 = -0x08
+		if (objA0.flags2a & 0x01)
+		{
+			offset1 = 0
+			px += objA1.hitbox_extends.x
+		}
+		u16 ox = objA0.position.x.u16+offset1
+		u16 width = 0x08
+		u16 height = 0x28
+		for (u8 i = 0; i < 5; i++)
+		{
+			hitTheBoxBruh |= checkBoxOverlap(objA0.position.x.u16+offset1, objA0.position.y.u16-(height-0x10), width, height, px, py, 0x0a, 0x0a)
+			height -= 8
+			offset1 += 6 * ((objA0.flags2a & 0x01) ? 1 : -1)
+			width = 0x06
+		}
+		if ((objA1.flags2a & char.flag.IN_AIR) && hitTheBoxBruh)
+		{
+			//debugLog("hi squidward")
+			objA1.velocity.x = 0
+			objA1.position.x.u16 = objA0.position.x.u16+0x0d
+			if (objA0.flags2a & 0x01)
+				objA1.position.x.u16 = objA0.position.x.u16-0x0d
+			getAway = true
+		}
+		if (getAway || (TW.inSpinLauncher() && objA1.position.y.u16 < objA0.position.y.u16))
+			return
+	}
+	base.fn01dd24()
+}
+
+function bool TW.movingDownInSpinLauncher()
+{
+	if (objA1.velocity.y > 0)
+		return true
+	if (u8[A1 + 0x38] == CHARACTER_KNUCKLES && objA1.state == char.state.KNUX_FLYCLIMB && u8[A1 + 0x2f] == 4) // knuckles climbing
+	{
+		u8 inputstate = A1 == 0xffffb000 ? control.player1.state : control.tails.state
+		if (inputstate & CONTROL_DOWN)
+			return true
+	}
+	return false
+}
+
+/*
+function bool checkBoxOverlap(u32 pos1.x, u32 pos1.y, s16 size1.x, s16 size1.y, u32 pos2.x, u32 pos2.y, s16 size2.x, s16 size2.y)
+{
+	if (objA0.update_address == addressof(SpinLauncher.Update))
+	{
+		Debug.drawRect(pos1.x, pos1.y, size1.x, size1.y, 0x808080c0)
+		Debug.drawRect(pos2.x, pos2.y, size2.x, size2.y, 0x202020c0)
+	}
+	return base.checkBoxOverlap(pos1.x, pos1.y, size1.x, size1.y, pos2.x, pos2.y, size2.x, size2.y)
+}
+*/
+
+//# address-hook(0x028f40) end(0x028ff2)
+function void fn028f40()
+{
+	
+}
+
+//# address-hook(0x028e76) end(0x028f3e)
+function void fn028e76()
+{
+	if (TW.movingDownInSpinLauncher() || !TW.inSpinLauncher())
+		return
+	base.fn028e76()
+}
+
+function bool TW.inSpinLauncher()
+{
+	u16 width = 0x20
+	u16 height = 0x31
+	//Debug.drawRect(objA0.position.x.u16, objA0.position.y.u16-(height-0x10), width, height)
+	u16 ax = objA0.position.x.u16
+	
+	u16 px = objA1.position.x.u16-objA1.hitbox_extends.x
+	u16 py = objA1.position.y.u16-objA1.hitbox_extends.y+2
+	if (objA0.flags2a & 0x01)
+	{
+		px += objA1.hitbox_extends.x
+		ax -= 0x20
+	}
+	if (checkBoxOverlap(ax, objA0.position.y.u16-(height-0x10), width, height, px, py, 0x0a, objA1.hitbox_extends.y*2+1))
+		return true
+	return false
+}

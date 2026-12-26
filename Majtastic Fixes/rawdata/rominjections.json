@@ -1,0 +1,80 @@
+{
+	"dashdust": 
+	{
+      "File": "DashDust.bin",
+      "RomInject": "0x0018A604"
+	},
+	
+	"chicken": 
+	{
+      "File": "Chicken.bin",
+      "RomInject": "0x00193308"
+	},
+
+	"penguin": 
+	{
+      "File": "Penguin.bin",
+      "RomInject": "0x00193456"
+	},
+
+	"rabbit": 
+	{
+      "File": "Rabbit.bin",
+      "RomInject": "0x00193706"
+	},
+	
+	"seal": 
+	{
+      "File": "Seal.bin",
+      "RomInject": "0x00192F6E"
+	},
+
+	"squirrel": 
+	{
+      "File": "Squirrel.bin",
+      "RomInject": "0x001935A8"
+	},
+
+	"mecha": 
+	{
+      "File": "MechaSonic.bin",
+      "RomInject": "0x00175A9E"
+	},
+	
+	"mechaextra": 
+	{
+      "File": "MechaSonicExtraArt.bin",
+      "RomInject": "0x0017F738"
+	},
+
+	"savemenumisc": 
+	{
+      "File": "Misc.bin",
+      "RomInject": "0x003A23AA"
+	},
+	
+	"skextra": 
+	{
+      "File": "SKExtra.bin",
+      "RomInject": "0x0015A774"
+	},
+
+	"introemeralds": 
+	{
+      "File": "IntroEmeralds.bin",
+      "RomInject": "0x00387CA6"
+	},
+	
+	"capsule": 
+	{
+      "File": "Capsule.bin",
+      "RomInject": "0x00DD990"
+	},
+	
+	"fbzcapsule": 
+	{
+      "File": "FBZCapsule.bin",
+      "RomInject": "0x00165C6C"
+	}
+
+}

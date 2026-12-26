@@ -1,0 +1,6 @@
+{
+	"character_supersonic_complete_frozen_0x00":  { "File": "character_supersonic_frozen_complete.bmp", "Rect": "8,8,35,47", "Center": "17,28" },
+	"character_supersonic_complete_frozen_0x01":  { "File": "character_supersonic_frozen_complete.bmp", "Rect": "51,8,35,47", "Center": "17,28" },
+	"character_supersonic_complete_frozen_0x02":  { "File": "character_supersonic_frozen_complete.bmp", "Rect": "94,8,35,47", "Center": "17,28" },
+	"character_supersonic_complete_frozen_0x03":  { "File": "character_supersonic_frozen_complete.bmp", "Rect": "137,8,35,47", "Center": "17,28" }
+}

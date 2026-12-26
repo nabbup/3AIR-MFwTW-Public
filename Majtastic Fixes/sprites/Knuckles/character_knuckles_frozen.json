@@ -1,0 +1,6 @@
+{
+	"character_knuckles_frozen_0x00":  { "File": "character_knuckles_frozen.bmp", "Rect": "8,8,40,40", "Center": "19,20" },
+	"character_knuckles_frozen_0x01":  { "File": "character_knuckles_frozen.bmp", "Rect": "56,8,40,40", "Center": "19,20" },
+	"character_knuckles_frozen_0x02":  { "File": "character_knuckles_frozen.bmp", "Rect": "104,8,40,40", "Center": "19,20" },
+	"character_knuckles_frozen_0x03":  { "File": "character_knuckles_frozen.bmp", "Rect": "152,8,40,40", "Center": "19,20" },
+}

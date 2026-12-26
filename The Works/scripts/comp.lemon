@@ -1,0 +1,554 @@
+// competition-specific renderhooks.
+function bool TW.CompetitionRenderhooks(s16 px, s16 py, u16 renderQueue)
+{
+	#if EXTRA_CHARACTERS_UNLIMITED
+	if (ExtraChar.onWriteToCompetitionSpriteTable(px, py, renderQueue)) // ESU character rendering takes priority
+		return true
+	#endif
+	// unused title card restored (see comp_titlecard.lemon for how it works)
+	if (objA0.update_address == addressof(TW.CompTitleCard))
+	{
+		Renderer.drawSprite(stringformat("tw_comp_%02x", global.zone - 0x0e), px, py, 0, SPRITE_FLAG_PRIO, renderQueue)
+		return true
+	}
+	// are mapping offsets actually more effective? i've been wondering that
+	if (char.mapping_offset == 0x29fc3a || char.mapping_offset == 0x2a02aa || char.mapping_offset == 0x29fee6 || char.mapping_offset == 0x2a00a4)
+	{
+		if (TW_COMP_CHARACTER_RENDERING)
+		{
+			if (TW.compPlayerRendering(px, py, char.character, renderQueue))
+				return true
+		}
+		if (char.animation.sprite >= 0x2c && char.character == CHARACTER_SONIC)
+		{
+			// specifically for the dropdash because i don't want to just use the ball sprite (and i don't want crashes either)
+			u8 flags = (char.render_flags & (SPRITE_FLAG_FLIP_X | SPRITE_FLAG_FLIP_Y))
+			if (char.sprite_attributes & sprite_attribute.PRIORITY)
+				flags |= SPRITE_FLAG_PRIO
+			Renderer.drawSprite(stringformat("%s_0x%02x", TW.getCharacterSpriteKey(CHARACTER_SONIC), char.animation.sprite), px, py, 0, flags, renderQueue)
+			return true
+		}
+	}
+	// item icon
+	if (objA0.update_address == 0x037f1a || objA0.update_address == 0x037f42)
+	{	
+		if (objA0.animation.sprite == 3) // slot with ring in it
+		{
+			Renderer.drawSprite("ring_00", px, py, 0x20, SPRITE_FLAG_PRIO, renderQueue)
+			objA0.animation.sprite = 0 // slot without an icon
+		}
+	}
+	// ring item that you pick up which spins in a circle as one of the items in competition mode
+	if (objA0.update_address == 0x0363d0 && objA0.state == 0x03)
+	{
+		u16 animFrame = (level.framecounter >> 2) % 8
+		u64 key = stringformat("ring_0%d", animFrame)
+		Renderer.drawSprite(key, px, py, 0x20, (objA0.sprite_attributes & sprite_attribute.PRIORITY) ? SPRITE_FLAG_PRIO : 0, renderQueue)
+		return true
+	}
+	// Spilled ring
+	if ((objA0.update_address == 0x01a64a || objA0.update_address == 0x01a662) && objA0.base_state == 0x02)
+	{
+		// Use smoother ring rotation
+		u16 animFrame = (spilled_rings.progress >> 8) % 8
+		u8 alpha = min(255, u16(spilled_rings.speed) * 10)
+		u64 key = stringformat("ring_0%d", animFrame)
+		Renderer.drawSprite(key, px, py, 0x20, (objA0.sprite_attributes & sprite_attribute.PRIORITY) ? SPRITE_FLAG_PRIO : 0, renderQueue, 0, alpha)
+		return true
+	}
+	return base.TW.CompetitionRenderhooks(px, py, renderQueue)
+}
+
+global u8 TW_BPZ_ELEPHANT
+global u8 TW_BPZ_BUMPER
+
+// fix vertical path swapper in Desert Palace
+//# address-hook(0x01cf1a) end(0x01cf3c)
+function void PathSwapperCompetitionMode_UpdateHorizontal()
+{
+	if (global.zone == 0x10)
+	{
+		objA0.position.y.u16 += 0x0e
+		base.PathSwapperCompetitionMode_UpdateHorizontal()
+		objA0.position.y.u16 -= 0x0e
+		return
+	}
+	base.PathSwapperCompetitionMode_UpdateHorizontal()
+}
+
+// improve one of the horizontal path swapper in Desert Palace
+//# address-hook(0x01cdb2) end(0x01cef0)
+//# alias(fn01cdb2) deprecated
+function void PathSwapperCompetitionMode_UpdateVertical()
+{
+	if (global.zone == 0x10 && objA0.position.x.u16 == 0x05f0)
+	{
+		objA0.position.x.u16 += 0x0c
+		base.PathSwapperCompetitionMode_UpdateVertical()
+		objA0.position.x.u16 -= 0x0c
+		return
+	}
+	base.PathSwapperCompetitionMode_UpdateVertical()
+}
+
+// fixes sonic flickering on the bottom screen if P2 doesn't exist but both screens are active, to match the others
+function void CompetitionMode.Character.BaseUpdate(u32 mainRoutineTableAddress)
+{
+	u8 p2charback = u8[0xffffb04a + 0x38]
+	if (A0 == 0xffffb000 && !competition_mode.multiplay && char.character == CHARACTER_SONIC)
+		u8[0xffffb04a + 0x38] = CHARACTER_TAILS
+	base.CompetitionMode.Character.BaseUpdate(mainRoutineTableAddress)
+	u8[0xffffb04a + 0x38] = p2charback
+	// i can't figure out the whole looping thing when the player dies so i'm just putting in this lazy solution
+	if (char.position.y.u16 < s16(camera.position.y.u16)-0x14 && char.base_state == base_state.DIED)
+		char.position.y.u16 = s16(camera.position.y.u16)-0x14
+}
+
+// Move Competition Mode posts to show the whole graphic
+//# address-hook(0x036be0) end(0x036ce4)
+function void fn036be0()
+{
+	base.fn036be0()
+	if (global.zone == 0x0f) // BPZ
+		objA0.position.y.u16 -= 8
+	else if (global.zone == 0x12) // EMZ
+		objA0.position.y.u16 -= 12
+}
+
+// forces Chrome Gadget background to scroll regardless of when it is initialized
+// ... this is due to it using "(competition_mode.laps + 1)" instead of just 6, which means it only works as intended after a restart
+//# address-hook(0x23a6de) end(0x23a714)
+//# alias(fn23a6de) deprecated
+function void InitLevelScrolling.CGZ()
+{
+	base.InitLevelScrolling.CGZ()
+	D0 = ((TW.competitionFullScreen() ? 1 : 6) << 8) - 0x70
+	// but it would also make sense for it to not scroll in the larger screen size with Single Player.
+	u16[0xffffeeda] = u32(0x900000) / D0.u16
+}
+
+// keep the background in CGZ from scrolling beyond its usual bounds in multiplayer because of the fact that they can keep going until time's up
+//# address-hook(0x23a764) end(0x23a792)
+function void fn23a764()
+{
+	if (global.zone == 0x11)
+	{
+		camera.background.y.u16 = min(camera.background.y.u16, 0x90)
+		camera.background.y.u16.player2 = min(camera.background.y.u16.player2, 0x90)
+	}
+	base.fn23a764()
+}
+
+// comp. player hitboxes when jumping normally use the normal player hitboxes, unless you were already rolling
+//# translated(0x0117da) end(0x0118ba)
+//# translated(0x015002) end(0x0150d8)
+//# translated(0x017710) end(0x0177e8)
+function bool Character.CheckStartJump()
+{
+	bool base = base.Character.CheckStartJump()
+	if (competition_mode.active && base == true && char.jumping)
+	{
+		char.hitbox_extends.x = 3
+		char.hitbox_extends.y = 7
+	}
+	return base
+}
+
+// since the player gets set to running, they should have their hitbox reset accordingly, right?
+// fixes the huge hitbox when leaving debug mode in competition.
+//# address-hook(0x092ad4) end(0x092c52)
+function void DebugMode.EvaluateInput()
+{
+	base.DebugMode.EvaluateInput()
+	if ((control.pad1.pressed & CONTROL_B) && debug_mode.state == 0 && competition_mode.active)
+	{
+		objA1.hitbox_extends.y = u8[A1 + 0x44] // char.hitbox.default.y
+		objA1.hitbox_extends.x = u8[A1 + 0x45] // char.hitbox.default.x
+	}
+}
+
+//# address-hook(0x00ffd4) end(0x010214)
+function void Character.OnCollisionWithDynamicObject()
+{
+	base.Character.OnCollisionWithDynamicObject()
+	if (objA1.update_address == 0x01a64a && competition_mode.active) // handle collecting spilled ring in Competition
+	{
+		objA1.mapping_offset = 0x036aa6
+		objA1.sprite_attributes = 0x03c6
+		objA1.base_state += 2
+		u8[A1 + 0x28] = 0
+		objA1.sprite_priority = 0x80
+		if (A0 == 0xffffb000)
+			CollectRing()
+		else
+			CollectRing_P2()
+	}
+}
+
+//# address-hook(0x01a7d6) end(0x01a7e0)
+function void fn01a7d6()
+{
+	base.fn01a7d6()
+	if (competition_mode.active && objA0.animation.timer == 5) // correct graphic used for collected spilled ring in Competition (in a very dumb way)
+		objA0.animation.sprite += 5
+}
+
+// fix CGZ platform that lowers despawning too quickly vertically
+//# address-hook(0x035b16) end(0x035b8a)
+function void fn035b16()
+{
+	if (!competition_mode.active) // don't fuck with the object outside comp (for DAGE)
+	{
+		base.fn035b16()
+		return
+	}
+	objA0.box_size.y = 0x08
+	base.fn035b16()
+	objA0.box_size.y = 0x10
+}
+
+// fix DPZ platform that disintegrates spawning/despawning weirdly
+//# address-hook(0x035f8c) end(0x036020)
+function void fn035f8c()
+{
+	objA0.box_size.x = objA0.subtype2c != 0 ? 0x30 : 0x20
+	base.fn035f8c()
+	objA0.box_size.x += 0x10
+}
+
+// Draw sprites a few more times in competition to make it look right with level looping
+function void Renderer.drawVdpSprite(s16 px, s16 py, u8 encodedSize, u16 patternIndex, u16 renderQueue)
+{
+	base.Renderer.drawVdpSprite(px, py, encodedSize, patternIndex, renderQueue)
+	if (competition_mode.active)
+	{
+		base.Renderer.drawVdpSprite(px+(level.width.bitmask+1), py, encodedSize, patternIndex, renderQueue)
+		if (global.zone == 0x11) // only do this for Chrome Gadget since its the only vertical looping Comp. stage
+		{
+			base.Renderer.drawVdpSprite(px, py+(level.height.bitmask+1), encodedSize, patternIndex, renderQueue) // below normal pos
+			base.Renderer.drawVdpSprite(px, py-(level.height.bitmask+1), encodedSize, patternIndex, renderQueue) // above normal pos (relevant for the platform you lower in CGZ with fullscreen)
+		}
+	}
+}
+
+// restoring BPZ objects using Knuckles' palette line if people really want that.
+//# address-hook(0x035bf8) end(0x035c6c)
+function void fn035bf8()
+{
+	base.fn035bf8()
+	if (TW_BPZ_ELEPHANT)
+		objA0.sprite_attributes |= sprite_attribute.PALETTE.LINE1
+}
+
+//# address-hook(0x032df2) end(0x032eea)
+function void fn032df2()
+{
+	base.fn032df2()
+	if (TW_BPZ_BUMPER && objA0.mapping_offset == 0x2322ee)
+		objA0.sprite_attributes |= sprite_attribute.PALETTE.LINE1
+}
+
+// Fix background when fading from total time results in Grand Prix
+function void CompetitionMode.drawBackground(u8 atex)
+{
+	if (atex == 0x30 && objA0.update_address == 0x61009384)
+		atex = 0
+	base.CompetitionMode.drawBackground(atex)
+}
+
+//# address-hook(0x00a85e) end(0x00aa24)
+function void CompetitionMode.MainMenu()
+{
+	loadCharacterPalette(CHARACTER_SONIC, 0x802180, 0)
+	loadCharacterPalette(CHARACTER_TAILS, 0x8021c0, 0)
+	loadCharacterPalette(CHARACTER_KNUCKLES, 0x802200, 0)
+	base.CompetitionMode.MainMenu()
+}
+
+//# address-hook(0x01aada) end(0x01ab18)
+function void UpdateGameObjects()
+{
+	if (level.framecounter == 0 && A0 == 0xffffb2e4 && (global.game_mode % 0x80) != 0x0c)
+		return
+	base.UpdateGameObjects()
+}
+
+//# address-hook(0x01ad20) end(0x01af68)
+function void RenderSprites()
+{
+	if (level.framecounter == 0 && A0 == 0xffffb2e4 && (global.game_mode % 0x80) != 0x0c)
+		return
+	base.RenderSprites()
+}
+
+function void TW.sharedCompUpdate()
+{
+	++level.framecounter
+	UpdateGameObjects()
+	fn00c0ae()
+	RenderSprites()
+	CompetitionMode.drawBackground(0x00)
+}
+
+global u8 TW_COMPSCROLLING
+
+//# address-hook(0x00ab90) end(0x00af1c)
+function void CompetitionMode.StageSelect()
+{
+	if (!TW_COMPSCROLLING)
+	{
+		base.CompetitionMode.StageSelect()
+		return
+	}
+	FadeOutScreenBlocking()
+
+#if !STANDALONE
+	set_status_register(0x2700)
+#endif
+
+	VDP.Config.setActiveDisplay(false)
+	fn0011ca()
+
+	VDP.Config.enableHInt(false)
+	VDP.Config.setNameTableBasePlaneA(0xc000)
+	VDP.Config.setNameTableBasePlaneB(0xe000)
+	VDP.Config.setBackdropColor(0x00)
+	VDP.Config.setVerticalScrolling(false, 0)
+	VDP.Config.setRenderingModeConfiguration(true)
+	VDP.Config.setPlayfieldSizeInPixels(512, 512)
+	fn00c02a()
+
+	zeroMemory(0xffffac00, 0x400)
+	zeroMemory(0xffffb000, 0x2000)
+	u16[0xfffffb00] = 0
+	u32[0xfffffbfc] = 0xfffffb00
+
+	level.framecounter = 0
+	competition_mode.active = 0
+	global.level_started = 0
+	u16[0xffffeee2] = 0xffff
+	u16[0xffffeee4] = 0
+	u16[0xffffeee6] = 0
+#if STANDALONE
+	u16[0xffffe000] = getScreenExtend()
+#endif
+
+	Enigma.decompress(0x39d2a2, 0xffff0000, (CompetitionMenu.Background.targetInVRAM >> 5))
+	copyRectToVRAM(0xffff0000, 0xe000, 0x28, 0x1c)
+
+	Enigma.decompress(0x39f104, 0xffff0000, (sprite_attribute.PRIORITY | (CompetitionMenu.MenuPart1.targetInVRAM >> 5)))
+	Enigma.decompress(0x39f24c, 0xffff1000, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE3 | (CompetitionMenu.MenuPart1.targetInVRAM >> 5)))
+	Enigma.decompress(0x39f36c, 0xffff2000, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE1 | (CompetitionMenu.MenuPart1.targetInVRAM >> 5)))
+
+	A0 = 0x00b0f4
+	fn00c088()
+	fn00afb2()
+
+	D0 = u32(D0.u16) * 0x48
+	scrolloffset.y.planeA = D0.u16
+	fn00b006()
+	fn00b036()
+
+	A0 = 0x39d4a4
+	A1 = 0xffff0000
+	A2 = 0xffff0000 + CompetitionMenu.Background.targetInVRAM
+	fn00c006()
+
+	vint.update_subroutine = 0x00a85c
+	global.frame_state = 0x1e
+	waitForNextFrame()
+
+	A0 = 0x39f87e
+	A1 = 0xffff0000
+	A2 = 0xffff0000 + CompetitionMenu.MenuPart1.targetInVRAM
+	fn00c006()
+
+	A0 = 0x3a1b30
+	// A1 = 0xffff5300
+	A2 = 0xffff0000 + CompetitionMenu.characters.targetInVRAM
+	fn00c006()
+
+	global.frame_state = 0x1e
+	waitForNextFrame()
+
+	copyMemory(0xfffffc80, 0x39d282, 0x20)
+	copyMemory(0xfffffca0, 0x20a55e, 0x60)
+
+	A0 = 0xffffb000
+	A1 = (u8[0xfffff600] & 0x80) ? 0x00b282 : 0x00b1f0
+	D0.u16 = u16[(A1+=2)-2]
+	while (D0.s16 >= 0)
+	{
+		objA0.update_address = u32[(A1+=4)-4]
+		objA0.mapping_offset = 0x20a6e4
+		objA0.position.x.u16 = u16[A1] + getScreenExtend()
+		objA0.position.x.frac = u16[(A1+=2)-2]
+		objA0.position.y.u16 = u16[A1]
+		objA0.position.y.frac = u16[(A1+=2)-2]
+		objA0.sprite_attributes = (sprite_attribute.PRIORITY | (CompetitionMenu.MenuPart1.targetInVRAM >> 5)) + u16[(A1+=2)-2]
+		objA0.animation.sprite = u8[(A1+=1)-1]
+		objA0.flags2e = u8[(A1+=1)-1]
+		A0 += 0x4a
+		--D0.s16
+	}
+
+	D0 = u32(competition_mode.character.player1) * 0x55
+	D0.u8 += 0x40
+	u8[0xffffb094 + 0x2e] = D0.u8
+	if (s8(global.game_mode) >= 0)
+	{
+		D0 = u32(competition_mode.character.player2) * 0x55
+		D0.u8 += 0x40
+		u8[0xffffb206 + 0x2e] = D0.u8
+	}
+
+	fn01aa6e()
+	UpdateGameObjects()
+	RenderSprites()
+	CompetitionMode.drawBackground(0x00)
+
+	fn00c0ae()
+	UpdateGameObjects()
+	RenderSprites()
+	CompetitionMode.drawBackground(0x00)
+
+	A0 = 0xffffb378
+	objA0.update_address = 0x00af58
+	objA0.mapping_offset = 0x20a6e4
+	objA0.sprite_attributes += (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | (CompetitionMenu.MenuPart1.targetInVRAM >> 5))
+	objA0.position.x.u16 = 0xb0 + getScreenExtend()
+	playMusic(MUSIC_COMPETITIONMENU)
+
+	global.frame_state = 0x1e
+	waitForNextFrame()
+
+	VDP.Config.setActiveDisplay(true)
+#if STANDALONE
+	// Load Knuckles' extended palette
+	loadCharacterPalette(CHARACTER_KNUCKLES, 0x802200, 0)
+#endif
+	Menu.FadeInAfterInit()
+
+	while (true)
+	{
+	// 0x00adf2:
+		global.frame_state = 0x1e
+		waitForNextFrame()
+
+	@EntryPoint:
+		if (u8[0xffffeee2] == 0 && u16[0xffffe000] == 0xffa8 + getScreenExtend() && u16[0xffffeee6] == 0 && !((control.pad1.pressed | control.pad2.pressed) & (CONTROL_UP | CONTROL_DOWN)))
+			TW.sharedCompUpdate()
+		D0.u8 = u8[0xffffeee4]
+		if (D0.u8 != 0)
+		{
+			global.game_mode = D0.u8
+			CompetitionMode.drawBackground(0x00)
+			return
+		}
+
+		D0.u16 = u16[0xffffeee2]
+		if (competition_mode.multiplay == 0)
+		{
+			D0.u16 >>= 8
+		}
+
+		if (D0.u16 != 0)
+		{
+			if (u16[0xffffe000] != getScreenExtend())
+			{
+				if (u16[0xffffe000] == 0xffa8 + getScreenExtend())
+				{
+					vint.update_subroutine = 0x00afc8
+				}
+				u16[0xffffe000] += 8
+			}
+			TW.sharedCompUpdate()
+			continue
+		}
+
+		if (u16[0xffffe000] != 0xffa8 + getScreenExtend())
+		{
+			u16[0xffffe000] -= 8
+			TW.sharedCompUpdate()
+			continue
+		}
+
+		D0 = 0x08
+		D1.u16 = u16[0xffffeee6]
+		if (D1.u16 != 0)
+		{
+			if (D1.s16 < 0)
+			{
+				D0.s16 = -D0.s16
+			}
+			scrolloffset.y.planeA += D0.u16
+			u16[0xffffeee6] -= D0.u16
+			TW.sharedCompUpdate()
+			continue
+		}
+
+		D1.u8 = control.pad1.pressed
+		D2 = (competition_mode.multiplay) ? control.pad2.pressed : 0
+	#if STANDALONE
+		if (D1 & CONTROL_B || Input.buttonPressed(BUTTON_BACK))
+	#else
+		if (D1 & CONTROL_B)
+	#endif
+		{
+			u8[0xffffb094 + 0x2f] = 0
+			u8[0xffffeee2] = 0xff
+		}
+	#if STANDALONE
+		if (D2 & CONTROL_B || Input.buttonPressed(BUTTON_BACK | BUTTON_PAD2))
+	#else
+		if (D2 & CONTROL_B)
+	#endif
+		{
+			u8[0xffffb206 + 0x2f] = 0
+			u8[0xffffeee3] = 0xff
+		}
+		D1.u8 |= D2.u8
+		D2.u16 = D1.u8 & (CONTROL_UP | CONTROL_DOWN)
+		if (D2.u16 != 0)
+		{
+			if ((D2.u8 & CONTROL_UP) == 0)
+			{
+				if (competition_mode.menu.stage != 0x04)
+				{
+					playSound(SFX_CLICK)
+					++competition_mode.menu.stage
+					if (competition_mode.menu.stage != 0x01 && competition_mode.menu.stage != 0x04)
+					{
+						s16[0xffffeee6] = 0x48
+						TW.sharedCompUpdate()
+						continue
+					}
+				}
+			}
+			else
+			{
+				if (competition_mode.menu.stage != 0)
+				{
+					playSound(SFX_CLICK)
+					--competition_mode.menu.stage
+					if (competition_mode.menu.stage != 0x00 && competition_mode.menu.stage != 0x03)
+					{
+						s16[0xffffeee6] = -0x48
+						TW.sharedCompUpdate()
+						continue
+					}
+				}
+			}
+		}
+		
+		if (D1.u16 & 0xe0)
+			break
+	}
+
+	// Start now
+	playSound(0x63)
+	global.zone = u8[0x00af1e + competition_mode.menu.stage]
+	global.act = 0
+	fn00c104()
+	global.game_mode = 0x0c			// Main Game
+}
