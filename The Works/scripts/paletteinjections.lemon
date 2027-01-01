@@ -271,6 +271,17 @@ function void InitLevelTiles.CompetitonModeLevel_shared()
 	}
 }
 
+#if EXTRA_CHARACTER_FRAMEWORK_ACTIVE
+// JUWL Amy (and by extension any Knuckles intro base with ECF) would have bugged behavior where the stage palette loads in unfaded in screen widths thinner than 400px.
+// loading this palette is not necessary in the Knuckles intro, however.
+function void Level.loadPaletteData(u8 index)
+{
+	if (ECF_AIZ_introBase(global_ExChar_str[0]) == CHARACTER_KNUCKLES && index == 0x2a && u8[0xfffff72e] == 0)
+		return
+	base.Level.loadPaletteData(index)
+}
+#endif
+
 global u8 TW_KNUCKLES_GLOBAL
 // Copying colors into the palette, such as AIZ Intro or Knuckles' global palette
 function void copyPaletteDataFromTable(u8 index, u16 ramAddress)

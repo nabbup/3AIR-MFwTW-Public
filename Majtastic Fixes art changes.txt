@@ -1,6 +1,12 @@
 -- MAJTASTIC FIXES - Sonic 3 A.I.R. --
 An acquired taste is required to enjoy to the fullest extent
 
+2027 NEW YEARS HOTFIX
+- Fixed script errors caused from Useott's Extra Zones + Custom Zone Select
+- Fixed inconsistencies between the PNG and BMP versions of Data Select's portraits
+- Sonic's face on the pole/MHZ2 ground clinging animations was adjusted a bit
+- Added a preprocessor variable for script modders
+
 2026 HOLIDAY SPECIAL
 
 - Tails' walk cycle has been redone to polish its spritework and sprite centering (with help from Millard and BlitzHunter)

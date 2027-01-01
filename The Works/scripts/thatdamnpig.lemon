@@ -90,10 +90,10 @@ function bool TW.useThePig()
 		return true
 	if ((objA0.sprite_attributes & ~sprite_attribute.PRIORITY) != 0x580)
 		return false
-	bool CNZ = (TW_DAMNPIG & 0x01) && global.zone == 0x03
-	bool LBZ = (TW_DAMNPIG & 0x02) && global.zone == 0x06
-	bool DEZ = (TW_DAMNPIG & 0x04) && global.zone == 0x0b
-	return CNZ || LBZ || DEZ
+	bool CNZpig = ((TW_DAMNPIG & 0x01) && global.zone == 0x03)
+	bool LBZpig = ((TW_DAMNPIG & 0x02) && global.zone == 0x06)
+	bool DEZpig = ((TW_DAMNPIG & 0x04) && global.zone == 0x0b)
+	return CNZpig || LBZpig || DEZpig
 }
 
 function void TW.turnAnimalIntoPig()

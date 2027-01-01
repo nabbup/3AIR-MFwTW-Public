@@ -16,6 +16,27 @@ CREDITS:
 
 SECTIONS: Bugfixes - Adjustments - Enhancements
 
+-- 2027 NEW YEARS HOTFIX --
+
+BUGFIXES:
+- MOD BUG: Fixed issue with Knuckles' outro in LBZ2 when using the "Modified Outro" option where it acts like Sonic's outro
+- MOD BUG: Changed some internals to fix compile errors from "Useott's Extra Zones + Custom Zone Select" due to its required "Knuckles ate 3000 grapes" script having conflicts
+- JUWL Amy's intro now fades in properly at thinner aspect ratios than 16:9 when using the Extra Character Framework
+- MOD BUG: Fixed issue where restarting during the level results of HCZ1 would display an incorrect palette in the water if the alternate HCZ1 pool coloring is enabled
+- MOD BUG: Fixed issue with the player entering Debug Mode if you die from touching spikes where it would play the death sound again
+- Added a temporary fix (when a MISC framework character is active) to prevent the water surface effect in Hydrocity from disappearing on death
+- MOD BUG: Fixed issues with Tails' respawn flight behavior made from changes for S3C-style FBZ intro jumping
+- MOD BUG: Fixed issue with PaperTriangle's Moar Transparency mod where Turbospiker's shell could be layered incorrectly (thank you co$inor)
+- Fixed Turbospiker's splash effects being overwritten by the geysers placed throughout Hydrocity
+- MOD BUG: Fixed the camera with S3C-style FBZ intro jumping being mispositioned in 4:3
+- Fixed the game not removing the fast forwarding during the Sandopolis Zone Act 1 boss if the pyramid rising speed is the slower Genesis version in the game options
+- MOD BUG: Fixed potential issues where characters would be unwillingly damaged twice on Sandopolis' moving spike objects (rendering Mighty's spike immunities useless, for example)
+
+ADJUSTMENTS:
+- Widened players' rolling hitboxes in Competition Mode to be less prone to collision issues
+- Exiting Debug Mode's object placing mode now resets your hitbox correctly if it doesn't match Sonic's default hitbox
+- Added preprocessor variable for other script modders (sorry for forgetting)
+
 -- 2026 HOLIDAY SPECIAL --
 
 BUGFIXES:

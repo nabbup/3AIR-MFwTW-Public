@@ -1,3 +1,5 @@
+#define MAJTASTIC_FIXES_ACTIVE = 1
+
 #if false // i'm tired of seeing this screen
 #if GAMEAPP >= 0x22080600	// Check for game build from August 2022 or later
 function bool SHCSplash.shouldShowUpAfterStartup()
@@ -455,8 +457,8 @@ function bool MF.useNewPortraits()
 	}
 	else
 	{
-		u8 LBZ = Mods.isModActive("Original zone order") ? 6 : 5
-		if (zone == 1 && MF.HCZPORTRAIT) || (zone == LBZ && MF.LBZPORTRAIT) || (zone == 0x0c && MF.DEZPORTRAIT)
+		u8 LBZpos = Mods.isModActive("Original zone order") ? 6 : 5
+		if (zone == 1 && MF.HCZPORTRAIT) || (zone == LBZpos && MF.LBZPORTRAIT) || (zone == 0x0c && MF.DEZPORTRAIT)
 			return true
 	}
 	return false
@@ -482,8 +484,8 @@ function void MF.renderDataSelectPortraits(s16 px, s16 py, s16 renderQueue)
 	{
 		if (zone == 1) // HCZ
 			key = "mf_portraits_hcz"
-		u8 LBZ = Mods.isModActive("Original zone order") ? 6 : 5
-		if (zone == LBZ) // LBZ
+		u8 LBZpos = Mods.isModActive("Original zone order") ? 6 : 5
+		if (zone == LBZpos) // LBZ
 			key = MF.LBZPORTRAIT == 2 ? "mf_portraits_lbz_final" : "mf_portraits_lbz_proto"
 		if (zone == 0x0c) // DEZ
 			key = MF.DEZPORTRAIT == 1 ? "mf_portraits_dez_0408" : "mf_portraits_dez_hybrid"
@@ -517,7 +519,7 @@ function string ADSM.getCustomPreview(u8 slotNumber, u8 slotState, u8 character,
 //# address-hook(0x00d96a) end(0x00d9f2)
 function void fn00d96a()
 {
-	u8 LBZ = Mods.isModActive("Original zone order") ? 6 : 5
+	u8 LBZpos = Mods.isModActive("Original zone order") ? 6 : 5
 	if (objA0.animation.frame != 0x17 && MF.CHARPORTRAITS)
 	{
 		if (u16[A0 + 0x34] <= CHARS_SONIC_ALONE && objA0.value3b < 3)
@@ -549,7 +551,7 @@ function void fn00d96a()
 			u16[0x00cb38 + i * 2] = packColorExt(rgba)
 		}
 	}
-	else if (u16[A0 + 0x36] == LBZ && MF.LBZPORTRAIT == 2)
+	else if (u16[A0 + 0x36] == LBZpos && MF.LBZPORTRAIT == 2)
 	{
 		u16 numColors = System.loadExternalPaletteData("mf_portraits", 1, 0x800000, 0x10)
 		for (u8 i = 0; i < numColors; ++i)

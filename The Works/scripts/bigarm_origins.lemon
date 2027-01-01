@@ -211,9 +211,12 @@ function void fn0746f4()
 			{
 				Game.startSkippableCutscene()
 				objA0.flags38 |= 0x01 // just stop explosion sounds from robotnik
-				spawnSimpleChildObjects(0x072d24, 2)
-				if (allocDynamicObjectStd())
-					objA1.update_address = makeCallable(TW.LBZ2ControlHandler)
+				if (camera.position.y.u16 >= 0x0500)
+				{
+					spawnSimpleChildObjects(0x072d24, 2)
+					if (allocDynamicObjectStd())
+						objA1.update_address = makeCallable(TW.LBZ2ControlHandler)
+				}
 			}
 			objA0.animation.sprite = 5
 			objA0.flags38 |= 0x10
@@ -320,6 +323,8 @@ function void TW.LBZ2ControlHandler()
 		UnloadObject()
 }
 
+global bool TW_TCALBZback
+
 //# address-hook(0x072e30)
 function void fn072e30()
 {
@@ -330,8 +335,25 @@ function void fn072e30()
 		fn072e2e()
 	}
 	base.fn072e30()
+	if (TW_TCALBZback) // TCA's LBZ palette should still be used but i don't want it overwriting this function so i made a backup variable
+	{
+		// this part is really funny because it's a scary big number for 4 colors
+		if (u16[A0 + 0x48] == 17)
+			u64[0xfffffc00 + 0x3b * 2] = 0x0a66084208200600
+		else if (u16[A0 + 0x48] == 33)
+			u64[0xfffffc00 + 0x3b * 2] = 0x0caa0c620c420a20
+		else if (u16[A0 + 0x48] == 49)
+		{
+			u64[0xfffffc00 + 0x3b * 2] = 0x0eee0ea00e640e42
+			if (!Mods.isModActive("alt-lbz2-cutscene"))
+				System.setGlobalVariableValueByName("tca.lbz", TW_TCALBZback)
+		}
+	}
 	if (TW_BIGARMS_DEFEAT == 3 && u16[A0 + 0x48] == 0x68 && Game.getSetting(SETTING_LBZ_BIGARMS)) // unload it in case it tries to do something funny (mainly for Alt LBZ2 Cutscene)
+	{
 		UnloadObject()
+		System.setGlobalVariableValueByName("tca.lbz", TW_TCALBZback)
+	}
 }
 
 //# address-hook(0x072e2e)
@@ -356,6 +378,9 @@ function void fn072dea()
 		return
 	if ((objA0.value39 == 0x17 && objA0.countdown_value == objA0.value3a) && TW_BIGARMS_DEFEAT == 3)
 	{
+		TW_TCALBZback = System.getGlobalVariableValueByName("tca.lbz")
+		System.setGlobalVariableValueByName("tca.lbz", 0)
+		
 		objA0.position.y.u16 -= 0x18
 		// "spawnChildObjects(0x07380c)" replaced by:
 		spawnChildObject(0x072e9e, 0x00, 0, 0)

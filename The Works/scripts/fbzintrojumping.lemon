@@ -18,8 +18,13 @@ function void fn0067ee()
 function void SetupCharacterAtStartPosition()
 {
 	base.SetupCharacterAtStartPosition()
-	if (global.zone_act == 0x0400 && checkpoint.number == 0 && global.rolling_demo == 0 && TW_FBZ1_JUMP == ORIGINS_JUMPING)
-		camera.position.y.u16 += 0xc0
+	if (global.zone_act == 0x0400 && checkpoint.number == 0 && global.rolling_demo == 0)
+	{
+		if (TW_FBZ1_JUMP == ORIGINS_JUMPING)
+			camera.position.y.u16 += 0xc0
+		else if (TW_FBZ1_JUMP == S3C_JUMPING)
+			camera.position.x.u16 = 0x40 - getScreenExtend()
+	}
 }
 
 function void setupFBZIntro()
@@ -114,9 +119,12 @@ function void TW.FBZIntroHandler_0() // Origins-like
 
 function void TW.FBZIntroHandler_1() // S3C-like
 {
-	if (objA0.state == 2 || (objA0.state == 1 && isSecondCharacter(CHARACTER_TAILS)))
+	if (objA0.state == 2) || (objA0.state == 1 && isSecondCharacter(CHARACTER_TAILS))
 	{
-		A1 = 0xffffb04a
+		if (isSecondCharacter(CHARACTER_TAILS))
+			A1 = 0xffffb000
+		else
+			A1 = 0xffffb04a
 		if !(objA1.flags2a & char.flag.IN_AIR)
 		{
 			UnloadObject()
@@ -127,7 +135,7 @@ function void TW.FBZIntroHandler_1() // S3C-like
 	{
 		TW.FBZIntroMovePlayer(0xffffb000, 0, -0x800, 0x76c, -0x6a0, 0)
 		camera.use_forced_target = true
-		camera.forced_target.x = camera.position.x.u16
+		camera.forced_target.x = 0xc0 - getScreenExtend()
 		camera.forced_target.y = 0x70c+getScreenHeight()/2
 		if (objA1.flags2e == 0)
 			camera.use_forced_target = false
@@ -202,7 +210,7 @@ function void Character.TailsAI.Init()
 		tails.respawn_counter = 0
 		tails.ai_routine = 0x04
 		char.position.x.u16 = objA1.position.x.u16 - 0x30
-		char.position.y.u16 = objA1.position.y.u16 - 0x60
+		char.position.y.u16 = objA1.position.y.u16 - 0x58
 		u8[A0 + 0x41] = 0
 		tails.flight_countdown = 0xf0
 		UpdateTailsFlight_innerB()

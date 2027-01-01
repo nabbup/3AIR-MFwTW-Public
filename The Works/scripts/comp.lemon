@@ -148,23 +148,46 @@ function bool Character.CheckStartJump()
 	bool base = base.Character.CheckStartJump()
 	if (competition_mode.active && base == true && char.jumping)
 	{
-		char.hitbox_extends.x = 3
+		char.hitbox_extends.x = 5
 		char.hitbox_extends.y = 7
 	}
 	return base
 }
 
-// since the player gets set to running, they should have their hitbox reset accordingly, right?
-// fixes the huge hitbox when leaving debug mode in competition.
-//# address-hook(0x092ad4) end(0x092c52)
-function void DebugMode.EvaluateInput()
+//# address-hook(0x01094c) end(0x010a12)
+//# alias(fn01094c) deprecated
+function void CompetitionMode.Character.UpdateSpindash.Sonic_Knuckles()
 {
-	base.DebugMode.EvaluateInput()
-	if ((control.pad1.pressed & CONTROL_B) && debug_mode.state == 0 && competition_mode.active)
-	{
-		objA1.hitbox_extends.y = u8[A1 + 0x44] // char.hitbox.default.y
-		objA1.hitbox_extends.x = u8[A1 + 0x45] // char.hitbox.default.x
-	}
+	base.CompetitionMode.Character.UpdateSpindash.Sonic_Knuckles()
+	if (char.hitbox_extends.x == 3)
+		char.hitbox_extends.x = 5
+}
+
+//# address-hook(0x013520) end(0x0135ec)
+//# alias(fn013520) deprecated
+function void CompetitionMode.Character.UpdateSpindash.Tails()
+{
+	base.CompetitionMode.Character.UpdateSpindash.Tails()
+	if (char.hitbox_extends.x == 3)
+		char.hitbox_extends.x = 5
+}
+
+//# address-hook(0x0108e6) end(0x01094a)
+//# alias(fn0108e6) deprecated
+function void CompetitionMode.Character.CheckForStartRolling.Sonic_Knuckles()
+{
+	base.CompetitionMode.Character.CheckForStartRolling.Sonic_Knuckles()
+	if (char.hitbox_extends.x == 3)
+		char.hitbox_extends.x = 5
+}
+
+//# address-hook(0x0134ba) end(0x01351e)
+//# alias(fn0134ba) deprecated
+function void CompetitionMode.Character.CheckForStartRolling.Tails()
+{
+	base.CompetitionMode.Character.CheckForStartRolling.Tails()
+	if (char.hitbox_extends.x == 3)
+		char.hitbox_extends.x = 5
 }
 
 //# address-hook(0x00ffd4) end(0x010214)

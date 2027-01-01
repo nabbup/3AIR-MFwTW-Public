@@ -1,4 +1,14 @@
+#define THE_WORKS_ACTIVE = 1 // sorry i forgot to put this in sooner
+
 include ? // likely to be split into folders eventually
+
+//# address-hook(0x055d94) end(0x055db0)
+function void fn055d94() // fix SOZ1 cutscene skipping not ending with original rising speed
+{
+	base.fn055d94()
+	if (camera.screenshake.state == 0x08 && !Game.getSetting(SETTING_SOZ_PYRAMID))
+		Game.endSkippableCutscene()
+}
 
 //# address-hook(0x0459b4) end(0x045a64)
 function void fn0459b4() // we can see the cut off of the SSZ intro beam now because of the new fade-in style, so i'm adjusting the start position of the beam
@@ -100,14 +110,16 @@ function void fn0411d8()
 		if (objA0.flags2a & object.flag.P1_ON_OBJECT)
 		{
 			A1 = 0xffffb000
-			DamageCharacter()
+			if !(objA1.flags2a & char.flag.IN_AIR)
+				DamageCharacter()
 			if (u8[A1 + 0x05] >= base_state.HURT)
 				objA0.flags2a &= ~object.flag.P1_ON_OBJECT
 		}
 		if (objA0.flags2a & object.flag.P2_ON_OBJECT)
 		{
 			A1 = 0xffffb04a
-			DamageCharacter()
+			if !(objA1.flags2a & char.flag.IN_AIR)
+				DamageCharacter()
 			if (u8[A1 + 0x05] >= base_state.HURT)
 				objA0.flags2a &= ~object.flag.P2_ON_OBJECT
 		}
@@ -820,6 +832,7 @@ function void DebugMode.ResetSonic()
 	A1 = a1back
 	if (objA1.update_address == 0x04b958) // slot machine character
 		return
+	
 	if (u8[A1 + 0x35]) // char.invinc.countdown
 	{
 		u8[A1 + 0x2b] |= char.bonus.INVINCIBLE
@@ -828,6 +841,19 @@ function void DebugMode.ResetSonic()
 	}
 	if (super.active || super.active.tails)
 		u8[A1 + 0x2b] |= char.bonus.INVINCIBLE
+}
+
+// since the player gets set to running, they should have their hitbox reset accordingly, right?
+// fixes the huge hitbox when leaving debug mode in competition, and any characters with different hitboxes from the default.
+//# address-hook(0x092ad4) end(0x092c52)
+function void DebugMode.EvaluateInput()
+{
+	base.DebugMode.EvaluateInput()
+	if ((control.pad1.pressed & CONTROL_B) && debug_mode.state == 0)
+	{
+		objA1.hitbox_extends.y = u8[A1 + 0x44] // char.hitbox.default.y
+		objA1.hitbox_extends.x = u8[A1 + 0x45] // char.hitbox.default.x
+	}
 }
 
 //# address-hook(0x04b958) end(0x04b978)
@@ -850,6 +876,14 @@ function void TW.newDebugModeFunction()
 		if (debug_mode.state)
 			control.pad1.pressed &= ~CONTROL_ABC
 	}
+}
+
+//# address-hook(0x024280) end(0x0242b4)
+function void DamageCharacter()
+{
+	if (A1 == 0xffffb000 && debug_mode.state)
+		return
+	base.DamageCharacter()
 }
 
 //# address-hook(0x010a94) end(0x010ae8)
@@ -2181,7 +2215,7 @@ function void HInt_001024()
 	// this is literally only used by hydrocity so i'm not worried about a zone check actually
 	u16 previous = u16[0xfffff644]
 	base.HInt_001024()
-	if (global.act == 0 && camera.position.x.u16 <= 0x900 && previous && TW_HCZ_POOL)
+	if (global.act == 0 && camera.position.x.u16 <= 0x900 && camera.update_routine != 0 && previous && TW_HCZ_POOL)
 		TW.HCZ1PoolWaterEffect()
 }
 
@@ -2398,6 +2432,7 @@ function void Character.Die()
 		return
 	base.Character.Die()
 }
+
 global u8 TW_COUNTDOWNPALETTE
 
 //# address-hook(0x01841e) end(0x018464)
@@ -2608,7 +2643,15 @@ function bool Standalone.onWriteToSpriteTable(s16 px, s16 py, u16 renderQueue)
 		Renderer.drawCustomSprite(key, px, py+4, 0, 0, renderQueue)
 		return false
 	}
-	if (objA0.update_address == 0x087d5e)
+	// renderhooks of Turbospiker to try to fix some issue with the HCZ1 geyser overwriting some data
+	if (objA0.update_address == 0x087d5e) // shell
+	{
+		// thank you cosin0r for the renderQueue fix for papertriangle's Moar Transparency
+		renderQueue = (Mods.isModActive("Moar Transparency") && System.getGlobalVariableValueByName("mt.hcz1_tiles") && ((u8[0xffff0000 + u16[A0 + 0x46] + 0x38] & 0x01) == 0)) ? 0x3ff0 : renderQueue
+		Standalone.renderWithKosinskiCompression(px, py, 0x36a968, 0xff, renderQueue)
+		return true
+	}
+	if (objA0.mapping_offset == 0x361212 && objA0.animation.sprite >= 9) // splash effect
 	{
 		Standalone.renderWithKosinskiCompression(px, py, 0x36a968, 0xff, renderQueue)
 		return true
@@ -2632,6 +2675,19 @@ function bool Standalone.onWriteToSpriteTable(s16 px, s16 py, u16 renderQueue)
 	}
 	return base.Standalone.onWriteToSpriteTable(px, py, renderQueue)
 }
+
+#if MISC_ACTIVE
+// there was a fuck up with MISC's updateGameObjectLoopRenderOnly edits and i'm ashamed to admit that
+// it made it so the last 16 objects (including the water surface in Hydrocity) did not update during death, which is BAD.
+//# address-hook(0x01ab1a) end(0x01ab30)
+function void updateGameObjectLoopRenderOnly()
+{
+	u32 bA0 = A0 + ((D7.s32+1) * 0x4a)
+	base.updateGameObjectLoopRenderOnly()
+	//Log = bA0
+	A0 = bA0
+}
+#endif
 
 // this renderhooks Tails' namesake so they can appear in the slot machine with custom sprites
 function bool Standalone.drawCharacterSprite(u8 character, u8 variant, s16 px, s16 py, bool asSmallGhost)

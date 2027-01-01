@@ -146,7 +146,7 @@ function void CompetitionMode.Character.UpdateNormalState.Sonic_Knuckles()
 					objA1.dustcloud.character_address = A0
 				}
 
-				char.hitbox_extends.x = 3
+				char.hitbox_extends.x = 5
 				char.hitbox_extends.y = 7
 				char.position.y.u16 = charpos + (s16(char.hitbox.default.y - char.hitbox_extends.y) * ((global.inv_gravity) ? -1 : 1))
 			}
@@ -375,7 +375,7 @@ function void fn016e60()
 	char.animation.frame = frame
 	if (char.state == char.state.ROLLING && char.jumping && competition_mode.active)
 	{
-		char.hitbox_extends.x = 3
+		char.hitbox_extends.x = 5
 		char.hitbox_extends.y = 7
 	}
 }
